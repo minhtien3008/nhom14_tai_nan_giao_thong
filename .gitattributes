@@ -1,0 +1,8 @@
+# Thong nhat ky tu xuong dong LF cho moi tep van ban, bat ke he dieu hanh
+* text=auto eol=lf
+
+# Tep nhi phan: khong chuyen doi
+*.pdf  binary
+*.xlsx binary
+*.png  binary
+*.pkl  binary

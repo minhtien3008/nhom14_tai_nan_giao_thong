@@ -138,17 +138,17 @@ Gói mã: `src/tai_nan_giao_thong/`.
 
 | Lớp | Tệp | Trách nhiệm trong một câu | Người phụ trách |
 |---|---|---|---|
-| `LoiDoAn(Exception)` và các lớp con `ThieuCotError`, `BangRongError`, `CotToanGiaTriThieuError`, `KhoaTrungError`, `LoiNguonDuLieu`, `LoiCauHinh` | `lop_co_so.py` | Phân loại mọi lỗi do chương trình chủ động phát ra | Khiêm |
-| `NguonDuLieu(ABC)` | `lop_co_so.py` | Giao diện chung: đọc một bảng thành DataFrame, khai báo `cot_bat_buoc` và kiểu cột | Khiêm |
-| `NguonVaCham`, `NguonPhuongTien`, `NguonNguoi` (con của `NguonDuLieu`) | `nap.py` | Mỗi lớp đọc thư mục trang CSV của một bảng với `usecols`, `dtype` và cột bắt buộc riêng | Khiêm |
-| `BoTaiDuLieu` | `nap.py` | Tải từng bảng qua API Socrata theo trang `$limit`/`$offset` vào `data/raw/` khi chưa có, không ghi đè | Khiêm |
-| `CauHinh` | `cau_hinh.py` | Đọc `cau_hinh.yaml`, kiểm tra giá trị và cung cấp tham số | Khiêm |
+| `LoiDoAn(Exception)` và các lớp con `ThieuCotError`, `BangRongError`, `CotToanGiaTriThieuError`, `KhoaTrungError`, `LoiNguonDuLieu`, `LoiCauHinh` | `lop_co_so.py` | Phân loại mọi lỗi do chương trình chủ động phát ra | Huy |
+| `NguonDuLieu(ABC)` | `lop_co_so.py` | Giao diện chung: đọc một bảng thành DataFrame, khai báo `cot_bat_buoc` và kiểu cột | Huy |
+| `NguonVaCham`, `NguonPhuongTien`, `NguonNguoi` (con của `NguonDuLieu`) | `nap.py` | Mỗi lớp đọc thư mục trang CSV của một bảng với `usecols`, `dtype` và cột bắt buộc riêng | Huy |
+| `BoTaiDuLieu` | `nap.py` | Tải từng bảng qua API Socrata theo trang `$limit`/`$offset` vào `data/raw/` khi chưa có, không ghi đè | Huy |
+| `CauHinh` | `cau_hinh.py` | Đọc `cau_hinh.yaml`, kiểm tra giá trị và cung cấp tham số | Huy |
 | `BoLamSach(ABC)` | `lam_sach.py` | Khuôn làm sạch chung (bản sao, kiểm tra cột, đổi giá trị gác, chuẩn hoá danh mục) và bước riêng trừu tượng | Tiến |
 | `BoLamSachVaCham`, `BoLamSachPhuongTien`, `BoLamSachNguoi` | `lam_sach.py` | Cài đè bước riêng: ngày giờ và tốc độ; bỏ xe trùng khoá và năm xe; tuổi và thành phố | Tiến |
 | `BoThongKeLamSach` | `lam_sach.py` | Đếm bốn loại khuyết tật từ hai bảng trước và sau | Tiến |
 | `BoGhepNguon` | `lam_sach.py` | Ghép người với vụ và xe, bảo đảm không nhân dòng và ghi lại dòng không khớp | Tiến |
-| `BoPhanNhom` | `phan_tich.py` | Sinh `nhom_nguoi`, `nhom_anh_sang`, `nhom_doi_xe` theo ánh xạ cấu hình | Huy |
-| `BoPhanTich` | `phan_tich.py` | Tổng hợp theo cột chỉ định và tính các con số trả lời câu hỏi | Huy |
+| `BoPhanNhom` | `phan_tich.py` | Sinh `nhom_nguoi`, `nhom_anh_sang`, `nhom_doi_xe` theo ánh xạ cấu hình | Khiêm |
+| `BoPhanTich` | `phan_tich.py` | Tổng hợp theo cột chỉ định và tính các con số trả lời câu hỏi | Khiêm |
 | `BieuDo(ABC)` với `BieuDoKsiTheoAnhSang`, `BieuDoKsiTheoDoiXe`, `BieuDoKsiTheoGio` | `bieu_do.py` | Mỗi lớp con vẽ một loại biểu đồ lên trục cho trước | Khang |
 | `BoVeBieuDo` | `bieu_do.py` | Gọi lần lượt các biểu đồ và lưu PNG từ 150 dpi vào thư mục ra | Khang |
 
@@ -201,33 +201,41 @@ Biểu đồ: 3–4 hình, PNG từ 150 dpi, có nhãn trục, đơn vị, chú 
 
 | Tệp | Hàm kiểm thử | Người viết |
 |---|---|---|
-| `test_nap.py` | `test_nap_du_lieu_noi_du_trang`, `test_nap_du_lieu_doc_ma_dang_chuoi`, `test_nap_du_lieu_thu_muc_khong_ton_tai` (`LoiNguonDuLieu`), `test_tai_du_lieu_dung_khi_trang_cuoi_thieu` (monkeypatch `requests`) | Khiêm |
+| `test_nap.py` | `test_nap_du_lieu_noi_du_trang`, `test_nap_du_lieu_doc_ma_dang_chuoi`, `test_nap_du_lieu_thu_muc_khong_ton_tai` (`LoiNguonDuLieu`), `test_tai_du_lieu_dung_khi_trang_cuoi_thieu` (monkeypatch `requests`) | Huy |
 | `test_lam_sach.py` | `test_lam_sach_bang_rong` (`BangRongError`), `test_lam_sach_thieu_cot_bat_buoc` (`ThieuCotError`), `test_lam_sach_cot_toan_gia_tri_thieu` (`CotToanGiaTriThieuError`, cho cột bắt buộc như `crash_date`, không cho `age`), `test_lam_sach_khong_sua_dau_vao`, `test_lam_sach_goi_hai_lan_bang_nhau`, `test_lam_sach_xe_trung_khoa_giu_dong_co_nguoi`, `test_lam_sach_giu_hanh_khach_giong_nhau`, `test_thong_ke_lam_sach_khop_so_tinh_tay` (**bất biến**), `test_ghep_khong_nhan_dong`, `test_ghep_khoa_trung` (`KhoaTrungError`) | Tiến |
-| `test_phan_tich.py` | `test_tong_hop_theo_nhom_va_anh_sang`, `test_tong_hop_cot_khong_ton_tai` (`ThieuCotError`), `test_tra_loi_cau_hoi_khop_so_tinh_tay`, `test_tra_loi_cau_hoi_loai_anh_sang_khong_ro`, `test_tra_loi_cau_hoi_o_duoi_nguong` | Huy |
+| `test_phan_tich.py` | `test_tong_hop_theo_nhom_va_anh_sang`, `test_tong_hop_cot_khong_ton_tai` (`ThieuCotError`), `test_tra_loi_cau_hoi_khop_so_tinh_tay`, `test_tra_loi_cau_hoi_loai_anh_sang_khong_ro`, `test_tra_loi_cau_hoi_o_duoi_nguong` | Khiêm |
 | `test_bieu_do.py` | `test_ve_bieu_do_tao_du_tep_png`, `test_ve_bieu_do_bang_rong` (`BangRongError`), `test_ve_bieu_do_chi_ghi_vao_thu_muc_ra` (`tmp_path`, backend `Agg`) | Khang |
 
 Tổng cộng 22 hàm, mỗi hàm công khai có ít nhất 2 ca, đủ 3 ca biên bắt buộc và 1 kiểm thử bất biến.
+
+**Phần dùng chung của kiểm thử:**
+
+| Việc | Nội dung | Người làm | Hạn |
+|---|---|---|---|
+| `tests/conftest.py` | Hook `pytest_configure` thêm `src/` vào `sys.path` (đường dẫn tính bằng `pathlib`); các fixture dùng chung như `cau_hinh_mau`, `thu_muc_mau` | Tiến | Đầu tuần 12, trước khi ai viết kiểm thử |
+| CSV mẫu `tests/du_lieu_mau/{va_cham,phuong_tien,nguoi}/` | Trích từ dữ liệu thật, mỗi bảng 2 trang, khoảng 20 vụ, 40 xe, 50 người, khớp khoá với nhau. Cố ý chứa đủ bốn loại khuyết tật: tuổi thiếu, `UNKNOWN`, xe trùng khoá (có dòng rỗng và dòng có người tham chiếu), `vehicle_year = 9999`, `CHICAG`, hai hành khách giống nhau trừ `person_id` | Huy (Tiến và Khiêm duyệt danh sách ca cần có) | Tuần 12 |
+| `tests/du_lieu_mau/dap_so_tinh_tay.json` | Số đếm tay trên bộ mẫu: bốn khoá thống kê làm sạch của từng bảng, số dòng sau ghép, số dòng không khớp, `so_nguoi`/`so_ksi` từng ô của `bang_ksi` và các số trong khoá `ket_qua` | Khiêm (Tiến đếm phần làm sạch và ghép) | Tuần 12, trước khi viết `test_thong_ke_lam_sach_khop_so_tinh_tay` |
 
 ## 10. Phân công nhóm 4 người
 
 | Thành viên | Mã và lớp phụ trách | Tài liệu và đầu ra cần bàn giao | Chuẩn bị vấn đáp |
 |---|---|---|---|
-| **Khiêm** | `nap.py`, `lop_co_so.py`, `cau_hinh.py`, `cau_hinh.yaml`, `requirements.txt`. Các lớp `NguonDuLieu` và ba lớp con, `BoTaiDuLieu`, `CauHinh`, nhóm ngoại lệ | Lược đồ ①, mẫu cho phần nạp, `CACH_LAY_DU_LIEU.md`, notebook khảo sát, `test_nap.py`, phần dữ liệu và nguồn trong báo cáo, **bản đăng ký đề tài mới** | Phân trang `$limit`/`$offset` và cách biết trang cuối, bộ đệm, vì sao đọc mọi cột dạng chuỗi, vì sao ba bảng cùng trang vẫn là "hai nguồn" |
-| **Tiến** | `lam_sach.py`. Các lớp `BoLamSach` và ba lớp con, `BoThongKeLamSach`, `BoGhepNguon`; hàm `lam_sach`, `thong_ke_lam_sach` | Lược đồ ②, bảng quy tắc mục 4, `tu_dien_du_lieu.md`, `test_lam_sach.py`, phần làm sạch trong báo cáo, sơ đồ lớp tổng hợp | Vì sao phép ghép không nhân dòng, quy tắc chọn dòng trong nhóm xe trùng khoá, vì sao hành khách giống nhau không phải bản trùng, vì sao `UNKNOWN` là thiếu |
-| **Huy** | `phan_tich.py`. Các lớp `BoPhanNhom`, `BoPhanTich`; hàm `tong_hop`, `tra_loi_cau_hoi` | Lược đồ ③, bảng `ket_qua/bang/`, khoá `ket_qua`, `test_phan_tich.py`, phần kết quả và giới hạn, đối chiếu số liệu JSON–báo cáo–slide | Định nghĩa KSI và mẫu số, vì sao loại ánh sáng không rõ, vì sao không kết luận nhân quả về đời xe, ngưỡng ô tối thiểu |
+| **Huy** | `nap.py`, `lop_co_so.py`, `cau_hinh.py`, `cau_hinh.yaml`, `requirements.txt`. Các lớp `NguonDuLieu` và ba lớp con, `BoTaiDuLieu`, `CauHinh`, nhóm ngoại lệ | Lược đồ ①, CSV mẫu trong `tests/du_lieu_mau/`, `CACH_LAY_DU_LIEU.md`, notebook khảo sát, `test_nap.py`, phần dữ liệu và nguồn trong báo cáo, **bản đăng ký đề tài mới** | Phân trang `$limit`/`$offset` và cách biết trang cuối, bộ đệm, vì sao đọc mọi cột dạng chuỗi, vì sao ba bảng cùng trang vẫn là "hai nguồn" |
+| **Tiến** | `lam_sach.py`. Các lớp `BoLamSach` và ba lớp con, `BoThongKeLamSach`, `BoGhepNguon`; hàm `lam_sach`, `thong_ke_lam_sach` | Lược đồ ②, bảng quy tắc mục 4, `tu_dien_du_lieu.md`, `test_lam_sach.py`, `tests/conftest.py`, phần làm sạch trong báo cáo, sơ đồ lớp tổng hợp | Vì sao phép ghép không nhân dòng, quy tắc chọn dòng trong nhóm xe trùng khoá, vì sao hành khách giống nhau không phải bản trùng, vì sao `UNKNOWN` là thiếu |
+| **Khiêm** | `phan_tich.py`. Các lớp `BoPhanNhom`, `BoPhanTich`; hàm `tong_hop`, `tra_loi_cau_hoi` | Lược đồ ③, bảng `ket_qua/bang/`, khoá `ket_qua`, `test_phan_tich.py`, `dap_so_tinh_tay.json`, phần kết quả và giới hạn, đối chiếu số liệu JSON–báo cáo–slide | Định nghĩa KSI và mẫu số, vì sao loại ánh sáng không rõ, vì sao không kết luận nhân quả về đời xe, ngưỡng ô tối thiểu |
 | **Khang** | `bieu_do.py`, `chay.py`, `__init__.py`, `.gitignore`. Các lớp `BieuDo` và ba lớp con, `BoVeBieuDo`; hàm `ve_bieu_do` | Các hình mục 8, `test_bieu_do.py`, `README.md` đủ 8 mục (kèm đoạn miễn trừ của Chicago), `SLIDE.pdf`, kiểm tra 5 chế độ chạy và gói nộp, chạy demo | Lý do chọn loại biểu đồ, cách `chay.py` bắt lỗi và trả mã thoát, cách tái tạo kết quả từ thư mục trống |
 
-Phối hợp và Git giữ như `QUY_TAC_GIT.md`. Ví dụ tên nhánh mới: `khiem/tai-api-phan-trang`, `tien/lam-sach-phuong-tien`, `huy/phan-nhom-anh-sang`, `khang/chay-tat-ca`.
+Phối hợp và Git giữ như `QUY_TAC_GIT.md`. Ví dụ tên nhánh mới: `huy/tai-api-phan-trang`, `tien/lam-sach-phuong-tien`, `khiem/phan-nhom-anh-sang`, `khang/chay-tat-ca`.
 
 ## 11. Mốc bàn giao
 
 | Mốc | Việc cần hoàn thành |
 |---|---|
 | **Tuần 11** | Chốt câu hỏi, ba bảng, bảng bằng chứng 3.11, danh sách lớp và phân công. Nộp `DANG_KY_DE_TAI.md` một trang để giảng viên duyệt. Tạo kho Git. |
-| **Tuần 12** | Khiêm: `BoTaiDuLieu` tải đủ ba bảng, `nap_du_lieu` đọc được, bộ đệm hoạt động; notebook khảo sát. Tiến và Huy chốt lược đồ ②③, bộ mẫu, quy tắc xe trùng khoá và các ánh xạ nhóm. |
-| **Tuần 13** | Tiến hoàn tất làm sạch, ghép, từ điển dữ liệu, kiểm thử. Huy đối chiếu chỉ số trên bộ mẫu với đáp số tính tay. Khang nối `chay.py` cho `nap` và `lam-sach`. |
+| **Tuần 12** | Huy: `BoTaiDuLieu` tải đủ ba bảng, `nap_du_lieu` đọc được, bộ đệm hoạt động; notebook khảo sát. Tiến viết `conftest.py`; Huy tạo CSV mẫu, Khiêm tính `dap_so_tinh_tay.json`. Tiến và Khiêm chốt lược đồ ②③, quy tắc xe trùng khoá và các ánh xạ nhóm. |
+| **Tuần 13** | Tiến hoàn tất làm sạch, ghép, từ điển dữ liệu, kiểm thử. Khiêm đối chiếu chỉ số trên bộ mẫu với đáp số tính tay. Khang nối `chay.py` cho `nap` và `lam-sach`. |
 | **Tuần 14** | Hoàn tất phân tích và biểu đồ. Kiểm tra: (1) chạy từ thư mục chưa có dữ liệu, có mạng; (2) tắt mạng chạy lại, dưới 5 phút; (3) xoá `interim/`, `processed/`, `ket_qua/` rồi chạy lại; (4) chạy hai lần, kết quả trùng từng số; (5) `data/raw/` không đổi theo SHA-256. Đối chiếu số liệu báo cáo–slide–JSON. Nộp trước hạn. |
-| **Tuần 15** | Thuyết trình 10 phút: Khiêm trang 1–3 (câu hỏi, dữ liệu); Tiến trang 4–6 (khuyết tật, sơ đồ lớp, kế thừa); Khang trang 7–9 (biểu đồ); Huy trang 10–11 (trả lời, giới hạn). Khang chạy demo. |
+| **Tuần 15** | Thuyết trình 10 phút: Huy trang 1–3 (câu hỏi, dữ liệu); Tiến trang 4–6 (khuyết tật, sơ đồ lớp, kế thừa); Khang trang 7–9 (biểu đồ); Khiêm trang 10–11 (trả lời, giới hạn). Khang chạy demo. |
 
 ## 12. Giới hạn dự kiến (đưa vào báo cáo mục 7 và slide 11)
 

@@ -61,9 +61,9 @@ Công việc đòi thiết kế lớp: ba bảng cùng một khuôn làm sạch 
 
 | MSSV | Thành viên | Mô-đun và lớp | Tài liệu và đầu ra | Slide |
 | --- | --- | --- | --- | --- |
-| 24280035 | Khiêm | `nap.py`, `lop_co_so.py`, `cau_hinh.py`: các lớp nguồn, `BoTaiDuLieu`, `CauHinh`, các lớp ngoại lệ | Notebook khảo sát, `test_nap.py`, bản đăng ký | 1–3 |
+| 24280014 | Huy | `nap.py`, `lop_co_so.py`, `cau_hinh.py`: các lớp nguồn, `BoTaiDuLieu`, `CauHinh`, các lớp ngoại lệ | Notebook khảo sát, `test_nap.py`, bản đăng ký | 1–3 |
 | 24280108 | Tiến | `lam_sach.py`: `BoLamSach` và 3 lớp con, `BoThongKeLamSach`, `BoGhepNguon` | `tu_dien_du_lieu.md`, `test_lam_sach.py`, sơ đồ lớp | 4–6 |
-| 24280014 | Huy | `phan_tich.py`: `BoPhanNhom`, `BoPhanTich` | `ket_qua/bang/`, `tom_tat.json`, `test_phan_tich.py`, đối chiếu số liệu | 10–11 |
+| 24280035 | Khiêm | `phan_tich.py`: `BoPhanNhom`, `BoPhanTich` | `ket_qua/bang/`, `tom_tat.json`, `test_phan_tich.py`, đối chiếu số liệu | 10–11 |
 | 24280075 | Khang | `bieu_do.py`, `chay.py`: `BieuDo` và các lớp con, `BoVeBieuDo` | Biểu đồ, `test_bieu_do.py`, README, `SLIDE.pdf`, demo | 7–9 |
 
 Mỗi người viết ít nhất 2 kiểm thử cho hàm công khai mình phụ trách và có từ 10 commit trở lên trên nhánh riêng.

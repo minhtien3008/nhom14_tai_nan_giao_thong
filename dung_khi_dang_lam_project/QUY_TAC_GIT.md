@@ -20,9 +20,9 @@ Căn cứ: mục 5.8 của đề ("làm việc trên nhánh rồi gộp về nh�
 
 | Thành viên | Ví dụ tên nhánh |
 |---|---|
-| Khiêm | `khiem/nguon-du-lieu`, `khiem/tai-api-phan-trang` |
+| Huy | `huy/nguon-du-lieu`, `huy/tai-api-phan-trang` |
 | Tiến | `tien/lam-sach-co-ban`, `tien/ghep-ba-bang` |
-| Huy | `huy/phan-nhom-anh-sang`, `huy/tra-loi-cau-hoi` |
+| Khiêm | `khiem/phan-nhom-anh-sang`, `khiem/tra-loi-cau-hoi` |
 | Khang | `khang/bieu-do-ksi`, `khang/chay-tat-ca` |
 
 - Luôn tạo nhánh mới từ `main` bản mới nhất:
@@ -72,8 +72,8 @@ Các tệp dưới đây nhiều người cùng cần. Mỗi tệp có một ng�
 
 | Tệp | Người giữ |
 |---|---|
-| `src/tai_nan_giao_thong/lop_co_so.py` (lớp trừu tượng, lớp ngoại lệ) | Khiêm |
-| `cau_hinh.yaml`, `requirements.txt` | Khiêm |
+| `src/tai_nan_giao_thong/lop_co_so.py` (lớp trừu tượng, lớp ngoại lệ) | Huy |
+| `cau_hinh.yaml`, `requirements.txt` | Huy |
 | `src/tai_nan_giao_thong/__init__.py`, `chay.py`, `.gitignore`, `README.md` | Khang |
 
 `lop_co_so.py` cần được gộp vào `main` **trước tiên**, vì mọi mô-đun khác đều dùng.
@@ -83,13 +83,13 @@ Các tệp dưới đây nhiều người cùng cần. Mỗi tệp có một ng�
 1. Merge `origin/main` vào nhánh mình (mục 4) và giải quyết hết conflict.
 2. `pytest -q` phải qua hết.
 3. Mở pull request trên GitHub, nhờ người rà chéo đọc trước khi gộp:
-   - Khiêm ↔ Tiến: phần nạp, làm sạch, khoá ghép.
-   - Huy ↔ Khang: bảng số, biểu đồ, lệnh chạy.
+   - Huy ↔ Tiến: phần nạp, làm sạch, khoá ghép.
+   - Khiêm ↔ Khang: bảng số, biểu đồ, lệnh chạy.
 4. Gộp bằng **"Create a merge commit"**. **Không chọn "Squash and merge"**, vì squash gộp nhiều commit thành một và làm mất số commit của từng người.
 5. Gộp xong thì xoá nhánh đó trên GitHub, rồi tạo nhánh mới từ `main` cho việc tiếp theo.
 
 ## 8. Trước hạn nộp
 
 - Kiểm tra `PHAN_CONG.md` khớp số commit thực tế: `git shortlog -sne main`.
-- Xoá các tệp không thuộc cấu trúc mục 4 (`PLAN.md`, `DANG_KY_DE_TAI.md`, `QUY_TAC_GIT.md`, `test.py`) bằng một commit riêng.
+- Xoá thư mục `dung_khi_dang_lam_project/` (chứa `PLAN.md`, `DANG_KY_DE_TAI.md`, `QUY_TAC_GIT.md`) và các tệp không thuộc cấu trúc mục 4 (`test.py`) bằng một commit riêng.
 - Kho trên GitHub phải dưới 50 MB.

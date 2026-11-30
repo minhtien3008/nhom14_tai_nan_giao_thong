@@ -16,7 +16,7 @@ class BieuDo(ABC):
 
 
 class BieuDoKsiTheoAnhSang(BieuDo):
-    """Biểu đồ cột so sánh tỷ lệ KSI ngày và đêm theo nhóm người."""
+    """Bieu do cot so sanh ty le KSI ngay va dem theo nhom nguoi."""
 
     ten_tep = "h1_ksi_theo_nhom_anh_sang.png"
 
@@ -26,7 +26,7 @@ class BieuDoKsiTheoAnhSang(BieuDo):
 
 
 class BieuDoKsiTheoDoiXe(BieuDo):
-    """Biểu đồ cột tỷ lệ KSI theo nhóm tuổi xe với mức tham chiếu chung."""
+    """Bieu do cot ty le KSI theo nhom tuoi xe voi muc tham chieu chung."""
 
     ten_tep = "h2_ksi_theo_doi_xe.png"
 
@@ -36,7 +36,7 @@ class BieuDoKsiTheoDoiXe(BieuDo):
 
 
 class BieuDoKsiTheoGio(BieuDo):
-    """Biểu đồ đường tỷ lệ KSI theo giờ, kèm số người trên trục phụ."""
+    """Bieu do duong ty le KSI theo gio, kem so nguoi tren truc phu."""
 
     ten_tep = "h3_ksi_theo_gio.png"
 

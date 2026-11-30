@@ -3,54 +3,61 @@
 from pathlib import Path
 from typing import Any
 
-from .lop_co_so import LoiCauHinh
-
 DUONG_DAN_MAC_DINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
 
 
 class CauHinh:
-    """Đọc tệp cau_hinh.yaml, kiểm tra tính hợp lệ và cung cấp tham số cho cấu hình."""
+    """Doc tep cau_hinh.yaml, kiem tra tinh hop le va cung cap tham so cau hinh."""
 
-    def __init__(
-        self, du_lieu: dict[str, Any], duong_dan: Path | None = None
-    ) -> None:
-        """Lưu từ điển cấu hình và kiểm tra các khóa bắt buộc.
-        Ngoại lệ:
-            LoiCauHinh: khi du_lieu không phải dict hoặc thiếu/sai giá trị cấu hình.
+    def __init__(self, du_lieu: dict[str, Any], duong_dan: Path | None = None) -> None:
+        """Luu tu dien cau hinh va kiem tra cac khoa bat buoc.
+
+        Tham so:
+            du_lieu: noi dung cau hinh da doc tu tep YAML.
+            duong_dan: duong dan tep cau hinh nguon (neu co).
+
+        Ngoai le:
+            LoiCauHinh: khi du_lieu khong phai dict hoac thieu/sai gia tri cau hinh.
         """
         raise NotImplementedError
 
     @classmethod
     def tu_tep(cls, duong_dan: str | Path) -> "CauHinh":
-        """Đọc tệp YAML từ đường dẫn cho trước và khởi tạo đối tượng CauHinh.
-        Ngoại lệ:
-            LoiCauHinh: khi tệp không tồn tại, không đọc được hoặc sai cú pháp YAML.
+        """Doc tep YAML tu duong dan cho truoc va khoi tao doi tuong CauHinh.
+
+        Tham so:
+            duong_dan: duong dan toi tep cau_hinh.yaml.
+
+        Ngoai le:
+            LoiCauHinh: khi tep khong ton tai, khong doc duoc hoac sai cu phap YAML.
         """
         raise NotImplementedError
 
     @classmethod
     def mac_dinh(cls) -> "CauHinh":
-        """Đọc tệp cau_hinh.yaml mặc định ở thư mục gốc của dự án."""
+        """Doc tep cau_hinh.yaml mac dinh o thu muc goc cua du an."""
         raise NotImplementedError
 
     def _kiem_tra(self) -> None:
-        """Kiểm tra sự tồn tại và miền giá trị của các khóa bắt buộc trong cấu hình.
-        Ngoại lệ:
-            LoiCauHinh: khi thiếu khóa bắt buộc hoặc giá trị nằm ngoài miền hợp lệ.
+        """Kiem tra su ton tai va mien gia tri cua cac khoa bat buoc trong cau hinh.
+
+        Ngoai le:
+            LoiCauHinh: khi thieu khoa bat buoc hoac gia tri nam ngoai mien hop le.
         """
         raise NotImplementedError
 
     def __getitem__(self, khoa: str) -> Any:
-        """Truy cập giá trị cấu hình theo cú pháp cau_hinh[khoa].
-        Ngoại lệ:
-            LoiCauHinh: khi khóa không tồn tại trong cấu hình.
+        """Truy cap gia tri cau hinh theo cu phap cau_hinh[khoa].
+
+        Ngoai le:
+            LoiCauHinh: khi khoa khong ton tai trong cau hinh.
         """
         raise NotImplementedError
 
     def __contains__(self, khoa: object) -> bool:
-        """Kiểm tra một khóa có tồn tại trong cấu hình hay không."""
+        """Kiem tra mot khoa co ton tai trong cau hinh hay khong."""
         raise NotImplementedError
 
     def lay(self, khoa: str, mac_dinh: Any = None) -> Any:
-        """Lấy giá trị của khóa nếu có, ngược lại trả về giá trị mặc định."""
+        """Lay gia tri cua khoa neu co, nguoc lai tra ve gia tri mac dinh."""
         raise NotImplementedError

@@ -16,6 +16,8 @@ class BieuDo(ABC):
 
 
 class BieuDoKsiTheoAnhSang(BieuDo):
+    """Biểu đồ cột so sánh tỷ lệ KSI ngày và đêm theo nhóm người."""
+
     ten_tep = "h1_ksi_theo_nhom_anh_sang.png"
 
     def ve(self, truc, bang_tong_hop) -> None:
@@ -24,6 +26,8 @@ class BieuDoKsiTheoAnhSang(BieuDo):
 
 
 class BieuDoKsiTheoDoiXe(BieuDo):
+    """Biểu đồ cột tỷ lệ KSI theo nhóm tuổi xe với mức tham chiếu chung."""
+
     ten_tep = "h2_ksi_theo_doi_xe.png"
 
     def ve(self, truc, bang_tong_hop) -> None:
@@ -32,6 +36,8 @@ class BieuDoKsiTheoDoiXe(BieuDo):
 
 
 class BieuDoKsiTheoGio(BieuDo):
+    """Biểu đồ đường tỷ lệ KSI theo giờ, kèm số người trên trục phụ."""
+
     ten_tep = "h3_ksi_theo_gio.png"
 
     def ve(self, truc, bang_tong_hop) -> None:

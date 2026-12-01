@@ -1,4 +1,3 @@
-"""Goi phan tich tai nan giao thong Chicago 2024 (vu va cham, phuong tien, nguoi)."""
 """Khung giao dien cong khai cua goi tai_nan_giao_thong ."""
 
 from pathlib import Path

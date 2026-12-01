@@ -2,3 +2,133 @@
 nhom: "14"
 thanh_vien: ["24280035", "24280108", "24280014", "24280075"]
 seed: 20262
+nam: 2024
+
+# 1. Duong dan tuong doi tinh tu thu muc goc du an
+duong_dan:
+  thu_muc_tho: "data/raw/chicago"
+  thu_muc_tam: "data/interim"
+  thu_muc_sach: "data/processed"
+  thu_muc_bang: "ket_qua/bang"
+  thu_muc_hinh: "ket_qua/hinh"
+  tep_tom_tat: "ket_qua/tom_tat.json"
+  tep_nhat_ky: "ket_qua/nhat_ky.log"
+
+# 2. Tham so tai API Socrata phan trang (dung cho BoTaiDuLieu)
+api:
+  url_goc: "https://data.cityofchicago.org/resource"
+  kich_thuoc_trang: 50000
+  thoi_gian_cho: 120
+  so_lan_thu_lai: 3
+  ma_bang:
+    va_cham: "85ca-t3if"
+    phuong_tien: "68nd-jvt3"
+    nguoi: "u6pd-qa9d"
+
+# 3. Danh sach 26 cot tai ve ($select) va doc len (vua cho BoTaiDuLieu, vua cho NguonDuLieu)
+cot_tai:
+  va_cham:
+    - "crash_record_id"
+    - "crash_date"
+    - "crash_hour"
+    - "lighting_condition"
+    - "weather_condition"
+    - "report_type"
+    - "posted_speed_limit"
+    - "latitude"
+    - "longitude"
+  phuong_tien:
+    - "crash_unit_id"
+    - "crash_record_id"
+    - "unit_no"
+    - "vehicle_id"
+    - "unit_type"
+    - "vehicle_type"
+    - "vehicle_year"
+    - "make"
+  nguoi:
+    - "person_id"
+    - "crash_record_id"
+    - "vehicle_id"
+    - "person_type"
+    - "injury_classification"
+    - "age"
+    - "sex"
+    - "city"
+    - "zipcode"
+
+# Cot bat buoc phai co va khong duoc toan NA
+cot_bat_buoc:
+  va_cham: ["crash_record_id", "crash_date", "lighting_condition"]
+  phuong_tien: ["crash_unit_id", "crash_record_id", "unit_no"]
+  nguoi: ["person_id", "crash_record_id", "person_type", "injury_classification"]
+
+# 4. Quy tac lam sach (muc 4 PLAN.md - Tien duyet cheo trong PR)
+lam_sach:
+  gia_tri_gac:
+    va_cham:
+      lighting_condition: ["UNKNOWN", "OTHER (EXPLAIN IN NARRATIVE)"]
+      weather_condition: ["UNKNOWN", "OTHER (EXPLAIN IN NARRATIVE)"]
+      posted_speed_limit: ["0"]
+    phuong_tien:
+      vehicle_type: ["UNKNOWN/NA", "OTHER (EXPLAIN IN NARRATIVE)"]
+      make: ["UNKNOWN", "OTHER (EXPLAIN IN NARRATIVE)"]
+    nguoi:
+      city: ["UNKNOWN", "UNK"]
+      sex: ["X"]
+
+  mien_hop_le:
+    nam_xe_min: 1950
+    nam_xe_max: 2025
+    tuoi_min: 0
+    tuoi_max: 110
+    boi_so_toc_do: 5
+    vi_do_min: 41.6
+    vi_do_max: 42.1
+    kinh_do_min: -88.0
+    kinh_do_max: -87.5
+
+  # Bang anh xa tuong minh cac bien the ve CHICAGO (Tien bo sung day du tu notebook)
+  bien_the_thanh_pho:
+    "CHGO": "CHICAGO"
+    "CHCIAGO": "CHICAGO"
+    "CHIAGO": "CHICAGO"
+    "CHICAG": "CHICAGO"
+
+# 5. Quy tac phan nhom va tinh chi so KSI (muc 5 PLAN.md)
+phan_tich:
+  muc_thuong_ksi: ["FATAL", "INCAPACITATING INJURY"]
+  so_nguoi_toi_thieu: 300
+  nhom_nguoi:
+    "PEDESTRIAN": "di_bo"
+    "BICYCLE": "xe_dap"
+    "DRIVER": "tren_o_to"
+    "PASSENGER": "tren_o_to"
+  nhom_anh_sang:
+    "DAYLIGHT": "ngay"
+    "DARKNESS": "dem"
+    "DARKNESS, LIGHTED ROAD": "dem"
+    "DAWN": "chang_vang"
+    "DUSK": "chang_vang"
+  loai_xe_con:
+    - "PASSENGER"
+    - "SPORT UTILITY VEHICLE (SUV)"
+    - "VAN/MINI-VAN"
+    - "PICKUP"
+  moc_doi_xe:
+    - ten: "0-4"
+      tu: 0
+      den: 4
+    - ten: "5-9"
+      tu: 5
+      den: 9
+    - ten: "10-14"
+      tu: 10
+      den: 14
+    - ten: "15+"
+      tu: 15
+      den: null
+
+# 6. Tham so xuat bieu do (muc 8 PLAN.md)
+bieu_do:
+  dpi: 150

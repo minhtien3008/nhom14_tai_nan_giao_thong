@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Any
+from .lop_co_so import LoiCauHinh
 
 DUONG_DAN_MAC_DINH = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
 

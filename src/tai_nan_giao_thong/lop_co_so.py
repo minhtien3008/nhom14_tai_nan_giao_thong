@@ -47,6 +47,7 @@ class NguonDuLieu(ABC):
 
     def __init__(self, thu_muc: str | Path, cau_hinh: "CauHinh | None" = None) -> None:
         """Luu duong dan thu muc, cau hinh va khoi tao so dong da doc.
+
         Tham so:
             thu_muc: duong dan thu muc chua cac trang CSV cua bang.
             cau_hinh: doi tuong CauHinh; neu None thi dung CauHinh.mac_dinh().
@@ -60,8 +61,10 @@ class NguonDuLieu(ABC):
     @abstractmethod
     def doc(self) -> pd.DataFrame:
         """Doc thu muc trang CSV cua bang va tra ve DataFrame.
+
         Tra ve:
             DataFrame tho chua cac cot can doc cua bang.
+
         Ngoai le:
             LoiNguonDuLieu: khi thu muc khong ton tai hoac thieu trang CSV.
             ThieuCotError: khi bang thieu cot bat buoc.
@@ -70,8 +73,10 @@ class NguonDuLieu(ABC):
 
     def _doc_cac_trang_csv(self) -> pd.DataFrame:
         """Kiem tra thu muc, doc cac trang CSV dang chuoi va kiem tra cot bat buoc.
+
         Tra ve:
             DataFrame da noi doc tat ca trang CSV trong thu muc.
+
         Ngoai le:
             LoiNguonDuLieu: khi thu muc khong ton tai hoac khong co tep CSV.
             ThieuCotError: khi bang thieu cot bat buoc.

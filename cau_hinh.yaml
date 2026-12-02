@@ -63,7 +63,7 @@ cot_bat_buoc:
   phuong_tien: ["crash_unit_id", "crash_record_id", "unit_no"]
   nguoi: ["person_id", "crash_record_id", "person_type", "injury_classification"]
 
-# 4. Quy tac lam sach (muc 4 PLAN.md - Tien duyet cheo trong PR)
+# 4. Quy tac lam sach (Tien duyet cheo trong PR)
 lam_sach:
   gia_tri_gac:
     va_cham:
@@ -94,8 +94,27 @@ lam_sach:
     "CHCIAGO": "CHICAGO"
     "CHIAGO": "CHICAGO"
     "CHICAG": "CHICAGO"
+  
+  # Bang doi ten cot sang luoc do 2 (nguoi_ghep)
+  doi_ten_cot:
+    person_id: "ma_nguoi"
+    crash_record_id: "ma_vu"
+    vehicle_id: "ma_xe"
+    person_type: "loai_nguoi"
+    injury_classification: "muc_thuong"
+    age: "tuoi"
+    sex: "gioi_tinh"
+    city: "thanh_pho"
+    crash_date: "thoi_diem"
+    crash_hour: "gio"
+    lighting_condition: "anh_sang"
+    weather_condition: "thoi_tiet"
+    report_type: "loai_bao_cao"
+    unit_type: "loai_don_vi"
+    vehicle_type: "loai_xe"
+    vehicle_year: "nam_xe"
 
-# 5. Quy tac phan nhom va tinh chi so KSI (muc 5 PLAN.md)
+# 5. Quy tac phan nhom va tinh chi so KSI 
 phan_tich:
   muc_thuong_ksi: ["FATAL", "INCAPACITATING INJURY"]
   so_nguoi_toi_thieu: 300
@@ -129,6 +148,10 @@ phan_tich:
       tu: 15
       den: null
 
-# 6. Tham so xuat bieu do (muc 8 PLAN.md)
+# 6. Tham so xuat bieu do 
 bieu_do:
   dpi: 150
+  danh_sach:
+    - "h1_ksi_theo_nhom_anh_sang.png"
+    - "h2_ksi_theo_doi_xe.png"
+    - "h3_ksi_theo_gio.png"

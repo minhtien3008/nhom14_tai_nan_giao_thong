@@ -81,12 +81,70 @@ class NguonDuLieu(ABC):
             LoiNguonDuLieu: khi thu muc khong ton tai hoac khong co tep CSV.
             ThieuCotError: khi bang thieu cot bat buoc.
         """
-        raise NotImplementedError
+        # 1. Kiem tra thu muc va gom danh sach tep.
+        if not self.thu_muc.exists() or not self.thu_muc.is_dir():
+            raise LoiNguonDuLieu(
+                f"Loi thu muc khong ton tai hoac sai kieu du lieu: {self.thu_muc}"
+            )
+        danh_sach = sorted(p for p in self.thu_muc.glob("*.csv") if p.is_file())
+        if not danh_sach:
+            raise LoiNguonDuLieu(f"Loi thu muc khong the kiem tra: {self.thu_muc}")
+
+        # 2. Thiet lap bo loc cot
+        if self.cot_can_doc is None:
+            bo_loc_cot = None
+        else:
+            tap_cot_can_doc = set(self.cot_can_doc)
+
+            def kiem_tra_cot(ten_cot: str) -> bool:
+                return ten_cot in tap_cot_can_doc
+
+            bo_loc_cot = kiem_tra_cot
+
+        # 3. Doc trang CSV dang chuoi va noi doc.
+        cac_trang: list[pd.DataFrame] = []
+        for tep in danh_sach:
+            try:
+                bang = pd.read_csv(
+                    tep,
+                    dtype=str,
+                    usecols=bo_loc_cot,
+                    encoding="utf-8",
+                )
+            except (
+                OSError,
+                UnicodeDecodeError,
+                pd.errors.EmptyDataError,
+                pd.errors.ParserError,
+            ) as loi:
+                raise LoiNguonDuLieu(f"Khong doc duoc tep '{tep}': {loi}") from loi
+            cot_thieu = set(self.cot_bat_buoc) - set(bang.columns)
+            if cot_thieu:
+                raise ThieuCotError(
+                    f"Bang '{self.ten_bang}' thieu cac cot: {sorted(cot_thieu)}"
+                )
+            else:
+                cac_trang.append(bang)
+
+        bang_tong = pd.concat(cac_trang, ignore_index=True)
+
+        # 4. Xep thu tu cot, cap nhat so dong.
+        if self.cot_can_doc is not None:
+            danh_sach_cot_can_doc = [
+                cot for cot in self.cot_can_doc if cot in bang_tong.columns
+            ]
+            bang_tong = bang_tong[danh_sach_cot_can_doc]
+        self._so_dong = len(bang_tong)
+
+        return bang_tong
 
     def __len__(self) -> int:
         """Tra ve so dong cua bang sau khi doc."""
-        raise NotImplementedError
+        return self._so_dong
 
     def __repr__(self) -> str:
         """Tra ve chuoi mo ta nguon du lieu kem duong dan va so dong."""
-        raise NotImplementedError
+        chuoi = (
+            f"{type(self).__name__}('{self.thu_muc.as_posix()}', {self._so_dong} dong)"
+        )
+        return chuoi

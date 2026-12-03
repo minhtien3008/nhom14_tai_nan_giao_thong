@@ -3,6 +3,7 @@
 import math
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -76,8 +77,10 @@ class CauHinh:
             raise LoiCauHinh(
                 f"Tep cau hinh {tep} chua byte khong hop le UTF-8; hay luu tep bang UTF-8."
             ) from loi
-        except yaml.YAMLError as loi:
-            raise LoiCauHinh(f"Loi cu phap YAML trong tep {tep}: {loi}") from loi
+        except (yaml.YAMLError, ValueError) as loi:
+            raise LoiCauHinh(
+                f"Noi dung YAML khong hop le trong tep {tep}: {loi}"
+            ) from loi
         except OSError as loi:
             raise LoiCauHinh(f"Khong doc duoc tep cau hinh {tep}: {loi}") from loi
 
@@ -204,10 +207,13 @@ class CauHinh:
         """Kiem tra URL goc, tham so phan trang va ma ba bang trong khoi api."""
         api = self._lay_dict(self._du_lieu, "api", "api")
         url_goc = self._lay_chuoi(api, "url_goc", "api.url_goc")
-        if not url_goc.startswith(("http://", "https://")):
-            raise LoiCauHinh(
-                "Khoa 'api.url_goc' phai bat dau bang 'http://' hoac 'https://'."
-            )
+        try:
+            url = urlsplit(url_goc)
+            hop_le = url.scheme in {"http", "https"} and bool(url.hostname)
+        except ValueError:
+            hop_le = False
+        if not hop_le:
+            raise LoiCauHinh("Khoa 'api.url_goc' phai la URL HTTP(S) co hostname.")
 
         for khoa_duong in ("kich_thuoc_trang", "thoi_gian_cho"):
             duong_dan_khoa = f"api.{khoa_duong}"

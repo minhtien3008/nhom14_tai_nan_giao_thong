@@ -120,6 +120,15 @@ def test_tu_tep_byte_khong_hop_le_utf8(tmp_path: Path) -> None:
         CauHinh.tu_tep(tep)
 
 
+def test_tu_tep_gia_tri_yaml_gay_value_error_phat_loi_cau_hinh(tmp_path: Path) -> None:
+    """Noi dung YAML lam safe_load nem ValueError (nhu ngay sai) phai ra LoiCauHinh."""
+    tep = tmp_path / "ngay_sai.yaml"
+    tep.write_text("ngay_loi: 2024-02-31T10:00:00Z\n", encoding="utf-8")
+
+    with pytest.raises(LoiCauHinh, match="ngay_sai.yaml"):
+        CauHinh.tu_tep(tep)
+
+
 def test_cot_tai_danh_sach_long_nhau_phat_loi_cau_hinh() -> None:
     """Phan tu la danh sach long [[person_id]] phai phat LoiCauHinh thay vi TypeError."""
     du_lieu = tao_du_lieu_hop_le()
@@ -160,16 +169,17 @@ def test_khoi_cau_hinh_bang_null_phat_loi_cau_hinh(khoa_lon: str) -> None:
 
 
 def test_api_ma_bang_rong_hoac_url_sai_phat_loi_cau_hinh() -> None:
-    """api.ma_bang rong {} hoac api.url_goc khong co http(s) phai bi tu choi."""
+    """api.ma_bang rong {} hoac api.url_goc thieu http(s)/hostname phai bi tu choi."""
     du_lieu_rong = tao_du_lieu_hop_le()
     du_lieu_rong["api"]["ma_bang"] = {}
     with pytest.raises(LoiCauHinh, match=r"api\.ma_bang"):
         CauHinh(du_lieu_rong)
 
-    du_lieu_url = copy.deepcopy(tao_du_lieu_hop_le())
-    du_lieu_url["api"]["url_goc"] = "ftp://data.cityofchicago.org"
-    with pytest.raises(LoiCauHinh, match=r"api\.url_goc"):
-        CauHinh(du_lieu_url)
+    for url_sai in ("ftp://data.cityofchicago.org", "https://", "https://[::1"):
+        du_lieu_url = copy.deepcopy(tao_du_lieu_hop_le())
+        du_lieu_url["api"]["url_goc"] = url_sai
+        with pytest.raises(LoiCauHinh, match=r"api\.url_goc"):
+            CauHinh(du_lieu_url)
 
 
 def test_duong_dan_thieu_khoa_con_phat_loi_cau_hinh() -> None:

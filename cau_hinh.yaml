@@ -155,3 +155,10 @@ bieu_do:
     - "h1_ksi_theo_nhom_anh_sang.png"
     - "h2_ksi_theo_doi_xe.png"
     - "h3_ksi_theo_gio.png"
+
+#7. Phan drive 
+drive:
+  ma_tep:
+    va_cham: "<MA_TEP_VA_CHAM>"
+    phuong_tien: "<MA_TEP_PHUONG_TIEN>"
+    nguoi: "<MA_TEP_NGUOI>"

@@ -5,6 +5,12 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
+from .lop_co_so import (
+    BangRongError,
+    CotToanGiaTriThieuError,
+    ThieuCotError,
+)
+
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
 
@@ -18,7 +24,18 @@ class BoLamSach(ABC):
         Tham so:
             cau_hinh: cau hinh chung doc tu cau_hinh.yaml.
         """
-        raise NotImplementedError
+
+        self.cau_hinh = cau_hinh
+        self.cot_bat_buoc = cau_hinh["cot_bat_buoc"]
+
+        quy_tac = cau_hinh["lam_sach"]
+        self.gia_tri_gac = quy_tac["gia_tri_gac"]
+        self.mien_hop_le = quy_tac["mien_hop_le"]
+
+    @staticmethod
+    def _chuan_hoa_chuoi(cot: pd.Series) -> pd.Series:
+        """Bo khoang trang, viet hoa va doi chuoi rong thanh NA."""
+        return cot.astype("string").str.strip().str.upper().replace("", pd.NA)
 
     @staticmethod
     def nhan_dien_bang(df: pd.DataFrame) -> str:
@@ -34,7 +51,14 @@ class BoLamSach(ABC):
         Ngoai le:
             ThieuCotError: khi df khong co cot khoa nao trong ba cot tren.
         """
-        raise NotImplementedError
+        if "person_id" in df:
+            return "nguoi"
+        elif "crash_unit_id" in df:
+            return "phuong_tien"
+        elif "crash_record_id" in df:
+            return "va_cham"
+        else:
+            raise ThieuCotError("df khong co cot khoa nao trong ba cot tren")
 
     @classmethod
     def cho_bang(cls, df: pd.DataFrame, cau_hinh: "CauHinh") -> "BoLamSach":
@@ -51,7 +75,15 @@ class BoLamSach(ABC):
         Ngoai le:
             ThieuCotError: khi df khong co cot khoa de nhan dien loai bang.
         """
-        raise NotImplementedError
+
+        bang = cls.nhan_dien_bang(df)
+
+        if bang == "nguoi":
+            return BoLamSachNguoi(cau_hinh)
+        elif bang == "phuong_tien":
+            return BoLamSachPhuongTien(cau_hinh)
+        elif bang == "va_cham":
+            return BoLamSachVaCham(cau_hinh)
 
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach mot bang tren ban sao, khong sua bang dau vao.
@@ -67,20 +99,69 @@ class BoLamSach(ABC):
             ThieuCotError: khi thieu cot bat buoc.
             CotToanGiaTriThieuError: khi mot cot bat buoc toan gia tri thieu.
         """
-        raise NotImplementedError
+
+        df_copy = df.copy()
+
+        self._kiem_tra_bang(df_copy)
+
+        bang_da_chuan_hoa = self._chuan_hoa_chung(df_copy)
+
+        self._kiem_tra_bang_toan_thieu(bang_da_chuan_hoa)
+
+        bang_da_lam_sach_rieng = self._lam_sach_rieng(bang_da_chuan_hoa)
+
+        self._kiem_tra_bang_toan_thieu(bang_da_lam_sach_rieng)
+
+        return bang_da_lam_sach_rieng
 
     def _kiem_tra_bang(self, df: pd.DataFrame) -> None:
-        """Bao loi khi bang rong, thieu cot bat buoc hoac cot bat buoc toan NA."""
-        raise NotImplementedError
+        """Bao loi khi bang rong, thieu cot bat buoc."""
+
+        if df.empty:
+            raise BangRongError("df khong co dong nao")
+
+        ten_bang = self.nhan_dien_bang(df)
+        ds_cot = self.cot_bat_buoc[ten_bang]
+        cot_thieu = [cot for cot in ds_cot if cot not in df.columns]
+
+        if cot_thieu:
+            raise ThieuCotError(f"Bang {ten_bang} thieu cot bat buoc: {', '.join(cot_thieu)}")
+        
+
+    def _kiem_tra_bang_toan_thieu(self, df: pd.DataFrame) -> None:
+        """Bao loi khi cot bat buoc toan NA."""
+
+        ten_bang = self.nhan_dien_bang(df)
+        ds_cot = self.cot_bat_buoc[ten_bang]
+
+        for cot in ds_cot:
+            if df[cot].isna().all():
+                raise CotToanGiaTriThieuError(f"cot {cot} toan gia tri thieu")
+
 
     def _chuan_hoa_chung(self, df: pd.DataFrame) -> pd.DataFrame:
         """Doi gia tri gac thanh NA, bo khoang trang va viet hoa danh muc."""
-        raise NotImplementedError
+
+        ten_bang = self.nhan_dien_bang(df)
+
+        cac_cot = self.cau_hinh["lam_sach"]["cot_danh_muc"][ten_bang]
+
+        for cot in cac_cot:
+            if cot in df.columns:
+                df[cot] = self._chuan_hoa_chuoi(df[cot])
+
+        for cot, cac_gia_tri in self.gia_tri_gac[ten_bang].items():
+            if cot in df.columns:
+                gia_tri_chuan = self._chuan_hoa_chuoi(df[cot])
+                la_gia_tri_gac = gia_tri_chuan.isin(cac_gia_tri)
+                df.loc[la_gia_tri_gac, cot] = pd.NA
+
+        return df
 
     @abstractmethod
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Ap dung quy tac rieng cua tung loai bang va tra ve bang sach."""
-        raise NotImplementedError
+        ...
 
 
 class BoLamSachVaCham(BoLamSach):
@@ -88,8 +169,12 @@ class BoLamSachVaCham(BoLamSach):
 
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Doi ngay gio, lay gio; dat toc do va toa do khong hop le thanh NA."""
-        raise NotImplementedError
 
+        df["crash_date"] = pd.to_datetime(df["crash_date"], format="ISO8601", errors="coerce")
+
+        df["crash_hour"] = df["crash_hour"].astype(int, errors="coerce")
+
+        
 
 class BoLamSachPhuongTien(BoLamSach):
     """Lam sach nam xe va bo phuong tien trung khoa (crash_record_id, unit_no)."""

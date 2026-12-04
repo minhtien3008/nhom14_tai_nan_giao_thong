@@ -1,1 +1,139 @@
 """Kiem thu cho mo-dun nap."""
+
+import copy
+from pathlib import Path
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+import requests
+
+from tai_nan_giao_thong.cau_hinh import CauHinh
+from tai_nan_giao_thong.lop_co_so import LoiNguonDuLieu, ThieuCotError
+from tai_nan_giao_thong.nap import BoTaiDuLieu, nap_du_lieu
+
+
+def _cau_hinh_thu(tmp_path: Path) -> CauHinh:
+    """Tao cau hinh kiem thu ngan gon dua tren cau_hinh.yaml mac dinh."""
+    du_lieu = copy.deepcopy(CauHinh.mac_dinh()._du_lieu)
+    du_lieu.pop("drive", None)
+    du_lieu["duong_dan"]["thu_muc_tho"] = str(tmp_path / "raw")
+    du_lieu["api"]["kich_thuoc_trang"] = 2
+    du_lieu["cot_tai"] = {
+        "va_cham": ["crash_record_id", "crash_date", "lighting_condition"],
+        "phuong_tien": ["crash_unit_id", "crash_record_id", "unit_no"],
+        "nguoi": [
+            "person_id",
+            "crash_record_id",
+            "person_type",
+            "injury_classification",
+            "city",
+        ],
+    }
+    return CauHinh(du_lieu)
+
+
+def test_nap_du_lieu_noi_du_trang(tmp_path: Path) -> None:
+    """Noi doc du cac trang CSV theo thu tu va chi giu cac cot trong cot_tai."""
+    thu_muc = tmp_path / "va_cham"
+    thu_muc.mkdir()
+    (thu_muc / "trang_001.csv").write_text(
+        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
+        "R1,2024-01-01,DAYLIGHT,A\nR2,2024-01-02,DARKNESS,B\n",
+        encoding="utf-8",
+    )
+    (thu_muc / "trang_002.csv").write_text(
+        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
+        "R3,2024-01-03,DAYLIGHT,C\n",
+        encoding="utf-8",
+    )
+
+    df = nap_du_lieu(thu_muc, _cau_hinh_thu(tmp_path))
+    assert list(df.columns) == ["crash_record_id", "crash_date", "lighting_condition"]
+    assert list(df["crash_record_id"]) == ["R1", "R2", "R3"]
+
+
+def test_nap_du_lieu_doc_ma_dang_chuoi(tmp_path: Path) -> None:
+    """Giu nguyen so 0 dau cua ma dinh danh va chuoi 'NA'; o rong thanh NaN."""
+    thu_muc = tmp_path / "mau_bat_ky"
+    thu_muc.mkdir()
+    (thu_muc / "trang_001.csv").write_text(
+        "person_id,crash_record_id,person_type,injury_classification,city\n"
+        "00012,00999,DRIVER,FATAL,NA\n"
+        "00013,00999,PEDESTRIAN,FATAL,\n",
+        encoding="utf-8",
+    )
+
+    df = nap_du_lieu(thu_muc, _cau_hinh_thu(tmp_path))
+    assert df.loc[0, "person_id"] == "00012"
+    assert df.loc[0, "crash_record_id"] == "00999"
+    assert df.loc[0, "city"] == "NA"
+    assert pd.isna(df.loc[1, "city"])
+
+
+def test_nap_du_lieu_thu_muc_khong_ton_tai(tmp_path: Path) -> None:
+    """Thu muc khong ton tai phat LoiNguonDuLieu; tep khong ro bang phat ThieuCotError."""
+    ch = _cau_hinh_thu(tmp_path)
+    with pytest.raises(LoiNguonDuLieu):
+        nap_du_lieu(tmp_path / "khong_co", ch)
+
+    thu_muc_la = tmp_path / "la"
+    thu_muc_la.mkdir()
+    (thu_muc_la / "a.csv").write_text("cot_1,cot_2\n1,2\n", encoding="utf-8")
+    with pytest.raises(ThieuCotError):
+        nap_du_lieu(thu_muc_la, ch)
+
+
+def test_tai_du_lieu_dung_khi_trang_cuoi_thieu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dung phan trang khi trang cuoi it hon kich_thuoc_trang va dung lai bo dem."""
+    trang_gia = {
+        0: "crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\nR2,2024-01-02,DARKNESS\n",
+        2: "crash_record_id,crash_date,lighting_condition\nR3,2024-01-03,DAYLIGHT\n",
+    }
+    so_lan_goi = 0
+
+    def gia_lap_get(url, params=None, timeout=None):
+        nonlocal so_lan_goi
+        so_lan_goi += 1
+        return SimpleNamespace(status_code=200, text=trang_gia[params["$offset"]])
+
+    monkeypatch.setattr(requests, "get", gia_lap_get)
+    bo_tai = BoTaiDuLieu(_cau_hinh_thu(tmp_path))
+
+    ds_tep = bo_tai.tai_bang("va_cham", nguon="api")
+    assert [p.name for p in ds_tep] == ["trang_001.csv", "trang_002.csv"]
+    assert so_lan_goi == 2
+
+    # Goi lai lan hai dung bo dem, khong tang so_lan_goi.
+    assert bo_tai.tai_bang("va_cham", nguon="api") == ds_tep
+    assert so_lan_goi == 2
+
+
+def test_tai_du_lieu_tu_drive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tai tu Google Drive khi co ma_tep hop le va chan phan hoi HTML."""
+    du_lieu = copy.deepcopy(_cau_hinh_thu(tmp_path)._du_lieu)
+    du_lieu["drive"] = {"ma_tep": {"va_cham": "ID_VC"}}
+
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda url, params=None, timeout=None: SimpleNamespace(
+            status_code=200,
+            text="crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\n",
+        ),
+    )
+    ds = BoTaiDuLieu(CauHinh(du_lieu)).tai_bang("va_cham")
+    assert len(ds) == 1 and ds[0].name == "trang_001.csv"
+
+    du_lieu["duong_dan"]["thu_muc_tho"] = str(tmp_path / "raw_loi")
+    monkeypatch.setattr(
+        requests,
+        "get",
+        lambda url, params=None, timeout=None: SimpleNamespace(
+            status_code=200, text="<!DOCTYPE html><html>Sign in</html>"
+        ),
+    )
+    with pytest.raises(LoiNguonDuLieu, match="HTML"):
+        BoTaiDuLieu(CauHinh(du_lieu)).tai_bang("va_cham")

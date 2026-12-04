@@ -90,19 +90,41 @@ class NguonDuLieu(ABC):
         if not danh_sach:
             raise LoiNguonDuLieu(f"Loi thu muc khong the kiem tra: {self.thu_muc}")
 
-        # 2. Thiet lap bo loc cot
-        if self.cot_can_doc is None:
+        # 2. Xac dinh danh sach cot can doc va cot bat buoc tu lop hoac cau hinh.
+        if self.cot_can_doc is not None:
+            ds_cot_can_doc: tuple[str, ...] | None = tuple(self.cot_can_doc)
+        elif "cot_tai" in self.cau_hinh and self.ten_bang in self.cau_hinh["cot_tai"]:
+            ds_cot_can_doc = tuple(self.cau_hinh["cot_tai"][self.ten_bang])
+        else:
+            ds_cot_can_doc = None
+
+        if self.cot_bat_buoc:
+            ds_cot_bat_buoc: tuple[str, ...] = tuple(self.cot_bat_buoc)
+        elif (
+            "cot_bat_buoc" in self.cau_hinh
+            and self.ten_bang in self.cau_hinh["cot_bat_buoc"]
+        ):
+            ds_cot_bat_buoc = tuple(self.cau_hinh["cot_bat_buoc"][self.ten_bang])
+        else:
+            ds_cot_bat_buoc = ()
+
+        if ds_cot_can_doc is None:
             bo_loc_cot = None
         else:
-            tap_cot_can_doc = set(self.cot_can_doc)
+            tap_cot_can_doc = set(ds_cot_can_doc)
 
             def kiem_tra_cot(ten_cot: str) -> bool:
                 return ten_cot in tap_cot_can_doc
 
             bo_loc_cot = kiem_tra_cot
 
-        # 3. Doc trang CSV dang chuoi va noi doc.
+        tap_cot_yeu_cau = set(ds_cot_bat_buoc) | (
+            set(ds_cot_can_doc) if ds_cot_can_doc is not None else set()
+        )
+
+        # 3. Doc tung trang CSV dang chuoi (giu nhan goc "NA"/"N/A") va kiem tra du cot.
         cac_trang: list[pd.DataFrame] = []
+        cot_trang_dau: tuple[str, ...] | None = None
         for tep in danh_sach:
             try:
                 bang = pd.read_csv(
@@ -110,6 +132,8 @@ class NguonDuLieu(ABC):
                     dtype=str,
                     usecols=bo_loc_cot,
                     encoding="utf-8",
+                    keep_default_na=False,
+                    na_values=[""],
                 )
             except (
                 OSError,
@@ -118,22 +142,30 @@ class NguonDuLieu(ABC):
                 pd.errors.ParserError,
             ) as loi:
                 raise LoiNguonDuLieu(f"Khong doc duoc tep '{tep}': {loi}") from loi
-            cot_thieu = set(self.cot_bat_buoc) - set(bang.columns)
+
+            cot_thieu = tap_cot_yeu_cau - set(bang.columns)
             if cot_thieu:
                 raise ThieuCotError(
-                    f"Bang '{self.ten_bang}' thieu cac cot: {sorted(cot_thieu)}"
+                    f"Bang '{self.ten_bang}' thieu cac cot {sorted(cot_thieu)} "
+                    f"trong tep '{tep}'."
                 )
-            else:
-                cac_trang.append(bang)
+
+            if ds_cot_can_doc is None:
+                if cot_trang_dau is None:
+                    cot_trang_dau = tuple(bang.columns)
+                elif set(bang.columns) != set(cot_trang_dau):
+                    lech = sorted(set(cot_trang_dau) ^ set(bang.columns))
+                    raise ThieuCotError(
+                        f"Tep '{tep}' lech cau truc cot {lech} so voi trang dau."
+                    )
+
+            cac_trang.append(bang)
 
         bang_tong = pd.concat(cac_trang, ignore_index=True)
 
-        # 4. Xep thu tu cot, cap nhat so dong.
-        if self.cot_can_doc is not None:
-            danh_sach_cot_can_doc = [
-                cot for cot in self.cot_can_doc if cot in bang_tong.columns
-            ]
-            bang_tong = bang_tong[danh_sach_cot_can_doc]
+        # 4. Xep thu tu cot theo ds_cot_can_doc va cap nhat so dong.
+        if ds_cot_can_doc is not None:
+            bang_tong = bang_tong[list(ds_cot_can_doc)]
         self._so_dong = len(bang_tong)
 
         return bang_tong

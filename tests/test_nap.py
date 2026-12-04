@@ -121,11 +121,16 @@ def test_tai_du_lieu_tu_drive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         "get",
         lambda url, params=None, timeout=None: SimpleNamespace(
             status_code=200,
-            text="crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\n",
+            text=(
+                "crash_record_id,crash_date,lighting_condition,cot_thua\n"
+                "R1,2024-01-01,DAYLIGHT,BO_DI\n"
+            ),
         ),
     )
     ds = BoTaiDuLieu(CauHinh(du_lieu)).tai_bang("va_cham")
     assert len(ds) == 1 and ds[0].name == "trang_001.csv"
+    tieu_de = ds[0].read_text(encoding="utf-8").splitlines()[0]
+    assert tieu_de == "crash_record_id,crash_date,lighting_condition"
 
     du_lieu["duong_dan"]["thu_muc_tho"] = str(tmp_path / "raw_loi")
     monkeypatch.setattr(

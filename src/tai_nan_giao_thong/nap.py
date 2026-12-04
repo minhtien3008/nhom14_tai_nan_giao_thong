@@ -208,9 +208,35 @@ class BoTaiDuLieu:
             raise LoiNguonDuLieu(
                 f"Tep Google Drive cua bang '{ten_bang}' khong co dong du lieu nao."
             )
+        ds_cot_tai = list(self.cau_hinh["cot_tai"][ten_bang])
+        tap_cot = set(ds_cot_tai)
 
+        def kiem_tra_cot(ten_cot: str) -> bool:
+            return ten_cot in tap_cot
+
+        try:
+            bang = pd.read_csv(
+                io.StringIO(noi_dung),
+                dtype=str,
+                usecols=kiem_tra_cot,
+                keep_default_na=False,
+                na_values=[""],
+            )
+        except (pd.errors.EmptyDataError, pd.errors.ParserError) as loi:
+            raise LoiNguonDuLieu(
+                f"Khong doc duoc du lieu CSV tu Google Drive cho bang '{ten_bang}': {loi}"
+            ) from loi
+
+        cot_thieu = tap_cot - set(bang.columns)
+        if cot_thieu:
+            raise ThieuCotError(
+                f"Tep Google Drive cua bang '{ten_bang}' thieu cac cot: "
+                f"{sorted(cot_thieu)}"
+            )
+
+        noi_dung_da_loc = bang[ds_cot_tai].to_csv(index=False)
         tep_dich = thu_muc_bang / "trang_001.csv"
-        self._ghi_tep_an_toan(tep_dich, noi_dung)
+        self._ghi_tep_an_toan(tep_dich, noi_dung_da_loc)
         return [tep_dich]
 
     def _tai_tu_api(self, ten_bang: str, thu_muc_bang: Path) -> list[Path]:

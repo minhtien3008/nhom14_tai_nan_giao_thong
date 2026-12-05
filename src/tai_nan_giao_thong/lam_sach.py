@@ -8,6 +8,7 @@ import pandas as pd
 from .lop_co_so import (
     BangRongError,
     CotToanGiaTriThieuError,
+    KhoaTrungError,
     ThieuCotError,
 )
 
@@ -173,8 +174,19 @@ class BoLamSachVaCham(BoLamSach):
         df["crash_date"] = pd.to_datetime(df["crash_date"], format="ISO8601", errors="coerce")
 
         df["crash_hour"] = df["crash_hour"].astype(int, errors="coerce")
+        df["crash_hour"] = df.loc[df["crash_hour"].between(self.mien_hop_le["gio_min"], self.mien_hop_le["gio_max"]), "crash_hour"]
 
-        
+        df["post_speed_limit"] = df["post_speed_limit"].astype(int, errors="coerce")
+        toc_do_hop_le = df["post_speed_limit"] % self.mien_hop_le["boi_so_toc_do"] == 0
+        df["post_speed_limit"] = df.loc[toc_do_hop_le, "post_speed_limit"]
+
+        df["latitude"] = df["latitude"].astype(float, errors="coerce")
+        df["latitude"] = df.loc[df["latitude"].between(self.mien_hop_le["vi_do_min"], self.mien_hop_le["vi_do_max"]), "latitude"]
+
+        df["longitude"] = df["longitude"].astype(float, errors="coerce")
+        df["longitude"] = df.loc[df["longitude"].between(self.mien_hop_le["kinh_do_min"], self.mien_hop_le["kinh_do_max"]), "longitude"]
+
+        return df
 
 class BoLamSachPhuongTien(BoLamSach):
     """Lam sach nam xe va bo phuong tien trung khoa (crash_record_id, unit_no)."""
@@ -186,15 +198,45 @@ class BoLamSachPhuongTien(BoLamSach):
 
         Tham so:
             cau_hinh: cau hinh chung.
-            ma_xe_co_nguoi: cac `vehicle_id` xuat hien trong bang nguoi. None khi
-                lam sach rieng bang xe; luc do chi bo dong rong va giu
-                `crash_unit_id` lon nhat.
+            ma_xe_co_nguoi: cac `vehicle_id` xuat hien trong bang nguoi.
+                None khi chua co thong tin nguoi tham chieu.
         """
-        raise NotImplementedError
+        super().__init__(cau_hinh)
+        self.ma_xe_co_nguoi = set(ma_xe_co_nguoi) if ma_xe_co_nguoi is not None else set()
+        self._nhom_trung = pd.DataFrame()
+
 
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Dat nam xe ngoai mien thanh NA, bo xe trung khoa va luu cac nhom trung."""
-        raise NotImplementedError
+
+        df["vehicle_year"] = pd.to_numeric(df["vehicle_year"], errors="coerce")
+        nam_xe_hop_le = df["vehicle_year"].between(
+            self.mien_hop_le["nam_xe_min"], self.mien_hop_le["nam_xe_max"]
+        ) & (df["vehicle_year"] % 1 == 0)
+        df.loc[~nam_xe_hop_le.fillna(False), "vehicle_year"] = pd.NA
+        df["vehicle_year"] = df["vehicle_year"].astype("Int64")
+
+        # Dung vi tri de chon dung dong ke ca khi chi so dau vao bi trung.
+        chi_so_goc = df.index
+        df = df.reset_index(drop=True)
+        khoa = ["crash_record_id", "unit_no"]
+        la_trung = df.duplicated(subset=khoa, keep=False)
+        self._nhom_trung = df.loc[la_trung].copy()
+        self._nhom_trung["duoc_giu"] = pd.Series(
+            pd.NA, index=self._nhom_trung.index, dtype="boolean"
+        )
+
+        dong_giu = pd.Series(True, index=df.index)
+        for _, nhom in df.loc[la_trung].groupby(khoa, sort=False, dropna=False):
+            dong_duoc_giu = self.chon_dong_giu(nhom, self.ma_xe_co_nguoi)
+            dong_giu.loc[nhom.index] = False
+            dong_giu.loc[dong_duoc_giu.name] = True
+            self._nhom_trung.loc[nhom.index, "duoc_giu"] = False
+            self._nhom_trung.loc[dong_duoc_giu.name, "duoc_giu"] = True
+
+        df.index = chi_so_goc
+        self._nhom_trung.index = chi_so_goc[la_trung.to_numpy()]
+        return df.iloc[dong_giu.to_numpy()]
 
     @property
     def nhom_trung(self) -> pd.DataFrame:
@@ -203,7 +245,8 @@ class BoLamSachPhuongTien(BoLamSach):
         Tra ve:
             Bang de chay.py ghi ra `b0_xe_trung_khoa.csv`; rong neu chua lam sach.
         """
-        raise NotImplementedError
+
+        return self._nhom_trung.copy()
 
     @staticmethod
     def chon_dong_giu(nhom: pd.DataFrame, ma_xe_co_nguoi: set[str]) -> pd.Series:
@@ -215,10 +258,49 @@ class BoLamSachPhuongTien(BoLamSach):
                 neu khong biet.
 
         Tra ve:
-            Dong duoc giu: bo dong rong, uu tien dong co nguoi tham chieu,
-            con hoa thi lay `crash_unit_id` lon nhat.
+            Uu tien dong co nguoi tham chieu, sau do bo dong rong neu con
+            dong co thong tin. Neu cac ung vien chi khac crash_unit_id thi
+            giu dong dau; khong suy ra ma lon hon la ban cap nhat moi hon.
+
+        Ngoai le:
+            BangRongError: khi nhom khong co dong nao.
+            KhoaTrungError: khi khoa nhom bi thieu, khong the chon mot dong
+                ma khong mat ma xe co nguoi tham chieu, hoac cac ung vien
+                con mau thuan.
         """
-        raise NotImplementedError
+        if nhom.empty:
+            raise BangRongError("Nhom xe trung khong co dong nao")
+
+        if nhom[["crash_record_id", "unit_no"]].isna().any().any():
+            raise KhoaTrungError("Nhom xe trung co khoa thieu, can duyet truoc khi gop")
+
+        ung_vien = nhom
+        if "vehicle_id" in nhom.columns:
+            co_nguoi = nhom["vehicle_id"].isin(ma_xe_co_nguoi)
+            if co_nguoi.any():
+                ung_vien = nhom.loc[co_nguoi]
+
+        cot_thong_tin = [
+            cot for cot in ung_vien.columns
+            if cot not in ["crash_unit_id", "crash_record_id", "unit_no"]
+        ]
+        co_thong_tin = ung_vien[cot_thong_tin].notna().any(axis=1)
+        if co_thong_tin.any():
+            ung_vien = ung_vien.loc[co_thong_tin]
+
+        if len(ung_vien) == 1:
+            return ung_vien.iloc[0]
+
+        cot_so_sanh = [cot for cot in ung_vien.columns if cot != "crash_unit_id"]
+        if len(ung_vien.drop_duplicates(subset=cot_so_sanh)) == 1:
+            return ung_vien.iloc[0]
+
+        ma_vu = nhom.iloc[0]["crash_record_id"]
+        so_don_vi = nhom.iloc[0]["unit_no"]
+        raise KhoaTrungError(
+            f"Nhom xe trung ({ma_vu}, {so_don_vi}) chua chon duoc dong giu; "
+            "can duyet thong tin va cac ma xe co nguoi tham chieu"
+        )
 
 
 class BoLamSachNguoi(BoLamSach):
@@ -226,7 +308,24 @@ class BoLamSachNguoi(BoLamSach):
 
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Xu ly tuoi sai, chuan hoa thanh pho va gan la_ksi; khong loai nguoi."""
-        raise NotImplementedError
+
+        # Xu ly tuoi 
+        df["age"] = pd.to_numeric(df["age"], errors="coerce")
+        df["age"] = df["age"].astype("Int64")
+
+        tuoi_trong_mien_hop_le = df["age"].between(self.mien_hop_le["tuoi_min"], self.mien_hop_le["tuoi_max"])
+        tuoi_0_khong_la_driver = df["age"] != 0
+
+        df["age"] = df.loc[tuoi_trong_mien_hop_le & tuoi_0_khong_la_driver, "age"]
+
+        # Xu ly thanh pho
+        df["city"] = df["city"].replace(self.cau_hinh["bien_the_thanh_pho"])
+
+        # Muc thuong hop le
+        df["la_ksi"] = df["injury_classification"].isin(self.cau_hinh["phan_tich"]["muc_thuong_ksi"]).astype("boolean")
+        df.loc[df["injury_classification"].isna(), "la_ksi"] = pd.NA
+
+        return df
 
 
 class BoThongKeLamSach:

@@ -501,11 +501,19 @@ class BoGhepNguon:
         Tham so:
             cau_hinh: cau hinh chung.
         """
-        raise NotImplementedError
+
+        self.cau_hinh = cau_hinh
+        self.doi_ten_cot = cau_hinh["lam_sach"]["doi_ten_cot"]
+        self._bang_khong_khop = pd.DataFrame(columns=["ly_do"])
 
     def _kiem_tra_khoa(self, df: pd.DataFrame, cot_khoa: str) -> None:
         """Kiem tra cot khoa ton tai va bao KhoaTrungError neu khoa bi trung."""
-        raise NotImplementedError
+
+        if cot_khoa not in df.columns:
+            raise ThieuCotError(f"Bang thieu cot khoa ghep {cot_khoa}")
+
+        if df[cot_khoa].dropna().duplicated().any():
+            raise KhoaTrungError(f"Bang bi trung khoa ghep {cot_khoa}")
 
     def ghep(
         self, va_cham: pd.DataFrame, phuong_tien: pd.DataFrame, nguoi: pd.DataFrame
@@ -522,10 +530,80 @@ class BoGhepNguon:
 
         Ngoai le:
             ThieuCotError: khi thieu cot khoa ghep.
-            KhoaTrungError: khi `crash_record_id` cua vu hoac `vehicle_id` cua xe
-                bi trung.
+            KhoaTrungError: khi khoa vu, khoa xe hoac person_id bi trung,
+                hoac phep ghep lam thay doi so dong nguoi.
         """
-        raise NotImplementedError
+
+        self._bang_khong_khop = pd.DataFrame(columns=["ly_do"])
+
+        nguoi_chuan = self._chuan_bi_bang(nguoi, "nguoi", "person_id")
+        vu_chuan = self._chuan_bi_bang(va_cham, "va_cham", "crash_record_id")
+        xe_chuan = self._chuan_bi_bang(phuong_tien, "phuong_tien", "vehicle_id")
+
+        nguoi_ghep = nguoi_chuan.merge(
+            vu_chuan,
+            how="left",
+            on="crash_record_id",
+            validate="many_to_one",
+            indicator="_khop_vu",
+            sort=False,
+        )
+        nguoi_ghep = nguoi_ghep.merge(
+            xe_chuan,
+            how="left",
+            on="vehicle_id",
+            validate="many_to_one",
+            indicator="_khop_xe",
+            sort=False,
+        )
+        if len(nguoi_ghep) != len(nguoi):
+            raise KhoaTrungError("Ghep bang lam thay doi so dong nguoi")
+
+        ket_qua = self._chuan_hoa_dau_ra(nguoi_ghep)
+        self._luu_dong_khong_khop(nguoi_ghep, ket_qua)
+        return ket_qua
+
+    def _chuan_bi_bang(
+        self, df: pd.DataFrame, ten_bang: str, cot_khoa: str
+    ) -> pd.DataFrame:
+        """Kiem tra cot, khoa va chon cac cot can ghep."""
+        cot_can = self.cau_hinh["lam_sach"]["cot_ghep"][ten_bang]
+        cot_thieu = [cot for cot in cot_can if cot not in df.columns]
+        if cot_thieu:
+            raise ThieuCotError(
+                f"Bang {ten_bang} thieu cot can ghep: {', '.join(cot_thieu)}"
+            )
+
+        self._kiem_tra_khoa(df, cot_khoa)
+        if ten_bang != "nguoi":
+            # Khong cho khoa NA ben phai khop voi khoa NA ben nguoi.
+            df = df.loc[df[cot_khoa].notna()]
+        return df[cot_can]
+
+    def _chuan_hoa_dau_ra(self, nguoi_ghep: pd.DataFrame) -> pd.DataFrame:
+        """Chon 17 cot, ep kieu va doi ten theo cau hinh."""
+        kieu_cot = self.cau_hinh["lam_sach"]["kieu_cot_dau_ra"]
+        ket_qua = nguoi_ghep[list(kieu_cot)].astype(kieu_cot)
+        return ket_qua.rename(columns=self.doi_ten_cot)
+
+    def _luu_dong_khong_khop(
+        self, nguoi_ghep: pd.DataFrame, ket_qua: pd.DataFrame
+    ) -> None:
+        """Luu moi nguoi khong khop thanh mot dong cho tung ly do."""
+        cac_ly_do = {
+            "khong_khop_va_cham": nguoi_ghep["_khop_vu"] == "left_only",
+            "khong_co_ma_xe": nguoi_ghep["vehicle_id"].isna(),
+            "khong_tim_thay_xe": (
+                nguoi_ghep["vehicle_id"].notna()
+                & (nguoi_ghep["_khop_xe"] == "left_only")
+            ),
+        }
+        cac_bang_khong_khop = []
+        for ly_do, la_khong_khop in cac_ly_do.items():
+            bang_loi = ket_qua.loc[la_khong_khop].copy()
+            bang_loi["ly_do"] = ly_do
+            cac_bang_khong_khop.append(bang_loi)
+        self._bang_khong_khop = pd.concat(cac_bang_khong_khop, ignore_index=True)
 
     @property
     def bang_khong_khop(self) -> pd.DataFrame:
@@ -533,8 +611,9 @@ class BoGhepNguon:
 
         Tra ve:
             Bang de chay.py ghi ra `b0_dong_khong_khop.csv`; rong neu chua ghep.
+            Moi ly do la mot dong; mot nguoi co the xuat hien voi nhieu ly do.
         """
-        raise NotImplementedError
+        return self._bang_khong_khop.copy()
 
     @property
     def so_dong_khong_khop(self) -> dict[str, int]:
@@ -544,7 +623,7 @@ class BoGhepNguon:
             Dict tu `ly_do` sang so nguoi, tach rieng nguoi khong co `vehicle_id`
             (di bo, xe dap: hop le) voi nguoi co ma xe nhung khong tim thay xe.
         """
-        raise NotImplementedError
+        return self._bang_khong_khop["ly_do"].value_counts().to_dict()
 
 
 def lam_sach(df: pd.DataFrame) -> pd.DataFrame:

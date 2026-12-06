@@ -1,10 +1,10 @@
 """Khung lop lam sach, thong ke khuyet tat va ghep ba bang tai nan."""
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
 import pandas as pd
 
+from .cau_hinh import CauHinh
 from .lop_co_so import (
     BangRongError,
     CotToanGiaTriThieuError,
@@ -12,9 +12,6 @@ from .lop_co_so import (
     LoiDoAn,
     ThieuCotError,
 )
-
-if TYPE_CHECKING:
-    from .cau_hinh import CauHinh
 
 
 class BoLamSach(ABC):
@@ -680,8 +677,12 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         BangRongError: khi df khong co dong nao.
         ThieuCotError: khi thieu cot bat buoc.
         CotToanGiaTriThieuError: khi mot cot bat buoc toan gia tri thieu.
+        LoiCauHinh: khi khong doc duoc cau hinh mac dinh.
     """
-    raise NotImplementedError
+    if len(df) == 0:
+        raise BangRongError("df khong co dong nao")
+    cau_hinh = CauHinh.mac_dinh()
+    return BoLamSach.cho_bang(df, cau_hinh).lam_sach(df)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
@@ -697,5 +698,6 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
 
     Ngoai le:
         ThieuCotError: khi truoc thieu cot khoa de nhan dien bang.
+        LoiCauHinh: khi khong doc duoc cau hinh mac dinh.
     """
-    raise NotImplementedError
+    return BoThongKeLamSach(CauHinh.mac_dinh()).thong_ke(truoc, sau)

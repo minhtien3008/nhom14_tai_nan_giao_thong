@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 import yaml
 
+import tai_nan_giao_thong.cau_hinh as mo_dun_cau_hinh
+from tai_nan_giao_thong import lam_sach, thong_ke_lam_sach
 from tai_nan_giao_thong.cau_hinh import CauHinh
 from tai_nan_giao_thong.lam_sach import (
     BoGhepNguon,
@@ -13,7 +15,13 @@ from tai_nan_giao_thong.lam_sach import (
     BoLamSachVaCham,
     BoThongKeLamSach,
 )
-from tai_nan_giao_thong.lop_co_so import LoiDoAn, ThieuCotError
+from tai_nan_giao_thong.lop_co_so import (
+    BangRongError,
+    CotToanGiaTriThieuError,
+    LoiCauHinh,
+    LoiDoAn,
+    ThieuCotError,
+)
 
 
 @pytest.fixture
@@ -237,3 +245,110 @@ def test_thong_ke_lam_sach_khop_so_tinh_tay(du_lieu_cau_hinh, nguoi_tho):
         "gia_tri_thieu": 7, "ban_ghi_trung": 0,
         "kieu_sai": 1, "danh_muc_chuan_hoa": 3,
     }
+
+
+@pytest.fixture
+def tep_cau_hinh_mac_dinh(tmp_path, monkeypatch, du_lieu_cau_hinh):
+    """Doc YAML that voi du cac khoa dang cho tich hop vao cau hinh chung."""
+    tep = tmp_path / "cau_hinh.yaml"
+    tep.write_text(yaml.safe_dump(du_lieu_cau_hinh), encoding="utf-8")
+    monkeypatch.setattr(mo_dun_cau_hinh, "DUONG_DAN_MAC_DINH", tep)
+    monkeypatch.chdir(tmp_path)
+    return tep
+
+
+@pytest.fixture
+def phuong_tien_tho():
+    """Hai dong cung xe khac ma dong, mot xe co nam sai va hang UNKNOWN."""
+    return pd.DataFrame({
+        "crash_unit_id": ["001", "002", "003"],
+        "crash_record_id": ["vu1", "vu1", "vu2"],
+        "unit_no": ["1", "1", "1"],
+        "vehicle_id": ["xe1", "xe1", "xe2"],
+        "unit_type": ["DRIVER"] * 3,
+        "vehicle_type": [" passenger ", " passenger ", "PASSENGER"],
+        "vehicle_year": ["2020", "2020", "9999"],
+        "make": [" toyota ", "TOYOTA", "UNKNOWN"],
+    }, dtype="string")
+
+
+@pytest.mark.parametrize("ten_bang", ["nguoi", "va_cham", "phuong_tien"])
+def test_lam_sach_ham_roi_khong_sua_dau_vao_va_goi_hai_lan_bang_nhau(
+    tep_cau_hinh_mac_dinh, request, ten_bang,
+):
+    tho = request.getfixturevalue(f"{ten_bang}_tho")
+    goc = tho.copy(deep=True)
+    sach = lam_sach(tho)
+    pd.testing.assert_frame_equal(tho, goc)
+    pd.testing.assert_frame_equal(lam_sach(sach), sach)
+    if ten_bang == "nguoi":
+        assert sach["la_ksi"].tolist() == [True, pd.NA, False]
+        assert sach["city"].tolist() == ["CHICAGO", "CHICAGO", pd.NA]
+        assert sach["age"].tolist() == [pd.NA, 0, 20]
+    elif ten_bang == "va_cham":
+        assert sach["crash_date"].tolist() == [pd.Timestamp("2024-01-01T12:00:00")] * 2
+        assert str(sach["crash_hour"].dtype) == "Int8"
+    else:
+        assert sach["crash_unit_id"].tolist() == ["001", "003"]
+        assert sach["vehicle_year"].tolist() == [2020, pd.NA]
+
+
+@pytest.mark.parametrize("co_cot", [False, True])
+def test_lam_sach_ham_roi_bang_rong(tep_cau_hinh_mac_dinh, nguoi_tho, co_cot):
+    tho = nguoi_tho.iloc[:0] if co_cot else pd.DataFrame()
+    with pytest.raises(BangRongError):
+        lam_sach(tho)
+
+
+def test_lam_sach_ham_roi_thieu_cot_bat_buoc(tep_cau_hinh_mac_dinh, nguoi_tho):
+    with pytest.raises(ThieuCotError, match="crash_record_id"):
+        lam_sach(nguoi_tho.drop(columns="crash_record_id"))
+
+
+def test_lam_sach_ham_roi_co_dong_nhung_khong_co_cot(tep_cau_hinh_mac_dinh):
+    with pytest.raises(ThieuCotError):
+        lam_sach(pd.DataFrame(index=[0]))
+
+
+def test_lam_sach_ham_roi_cot_toan_gia_tri_thieu(tep_cau_hinh_mac_dinh, va_cham_tho):
+    va_cham_tho["crash_date"] = pd.NA
+    with pytest.raises(CotToanGiaTriThieuError, match="crash_date"):
+        lam_sach(va_cham_tho)
+
+
+@pytest.mark.parametrize("ten_bang, dap_so", [
+    ("nguoi", (7, 0, 1, 3)),
+    ("phuong_tien", (1, 1, 1, 3)),
+    ("va_cham", (2, 0, 1, 1)),
+])
+def test_thong_ke_lam_sach_ham_roi_khop_so_tinh_tay(
+    tep_cau_hinh_mac_dinh, request, ten_bang, dap_so,
+):
+    tho = request.getfixturevalue(f"{ten_bang}_tho")
+    if ten_bang == "va_cham":
+        tho["posted_speed_limit"] = ["0", "33"]
+        tho.loc[0, "lighting_condition"] = " daylight "
+        tho.loc[1, "weather_condition"] = "UNKNOWN"
+    sach = lam_sach(tho)
+    goc_truoc, goc_sau = tho.copy(deep=True), sach.copy(deep=True)
+    ket_qua = thong_ke_lam_sach(tho, sach)
+    assert ket_qua == dict(zip(
+        ["gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"], dap_so,
+    ))
+    pd.testing.assert_frame_equal(tho, goc_truoc)
+    pd.testing.assert_frame_equal(sach, goc_sau)
+    assert thong_ke_lam_sach(tho, sach) == ket_qua
+
+
+def test_thong_ke_lam_sach_ham_roi_thieu_cot(tep_cau_hinh_mac_dinh, nguoi_tho):
+    sach = lam_sach(nguoi_tho)
+    with pytest.raises(ThieuCotError, match="age"):
+        thong_ke_lam_sach(nguoi_tho.drop(columns="age"), sach)
+
+
+@pytest.mark.parametrize("ham", [lam_sach, thong_ke_lam_sach])
+def test_ham_roi_bao_loi_khi_thieu_tep_cau_hinh(tep_cau_hinh_mac_dinh, nguoi_tho, ham):
+    tep_cau_hinh_mac_dinh.unlink()
+    dau_vao = (nguoi_tho,) if ham is lam_sach else (nguoi_tho, nguoi_tho)
+    with pytest.raises(LoiCauHinh, match="Khong tim thay tep cau hinh"):
+        ham(*dau_vao)

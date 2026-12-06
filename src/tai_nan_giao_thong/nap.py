@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -82,6 +83,8 @@ class NguonNguoi(NguonDuLieu):
 class BoTaiDuLieu:
     """Tai ba bang tai nan giao thong tu Google Drive hoac API Socrata co bo dem."""
 
+    TEN_DANH_MUC = "_hoan_tat.json"
+
     def __init__(self, cau_hinh: CauHinh | None = None) -> None:
         """Luu cau hinh URL, ma tap du lieu, tham so phan trang va thu muc luu.
 
@@ -103,14 +106,11 @@ class BoTaiDuLieu:
 
     @property
     def da_co_du_lieu(self) -> bool:
-        """Kiem tra ca ba bang da co san cac trang CSV trong bo dem hay chua."""
-        for bang in BA_BANG:
-            thu_muc_bang = self.thu_muc_tho / bang
-            if not thu_muc_bang.is_dir():
-                return False
-            if not any(p.is_file() for p in thu_muc_bang.glob("*.csv")):
-                return False
-        return True
+        """Kiem tra ca ba bang da tai du va co danh muc hoan tat hay chua."""
+        return all(
+            self._lay_bo_dem_hop_le(self.thu_muc_tho / bang) is not None
+            for bang in BA_BANG
+        )
 
     def _goi_api(self, url: str, params: dict[str, str | int]) -> str:
         """Goi GET co thu lai khi gap loi mang hoac loi tam thoi 429/5xx.
@@ -168,13 +168,54 @@ class BoTaiDuLieu:
     @staticmethod
     def _ghi_tep_an_toan(tep_dich: Path, noi_dung: str) -> None:
         """Ghi noi dung ra tep tam cung thu muc roi doi ten sang tep dich."""
-        tep_tam = tep_dich.with_suffix(".csv.part")
+        tep_tam = tep_dich.with_name(f"{tep_dich.name}.part")
         try:
             tep_tam.write_text(noi_dung, encoding="utf-8")
             tep_tam.replace(tep_dich)
         except OSError as loi:
             tep_tam.unlink(missing_ok=True)
             raise LoiNguonDuLieu(f"Khong ghi duoc tep '{tep_dich}': {loi}") from loi
+
+    @classmethod
+    def _lay_bo_dem_hop_le(cls, thu_muc_bang: Path) -> list[Path] | None:
+        """Tra ve danh sach tep CSV neu co danh muc hoan tat va du moi tep."""
+        tep_danh_muc = thu_muc_bang / cls.TEN_DANH_MUC
+        if not tep_danh_muc.is_file():
+            return None
+        try:
+            du_lieu = json.loads(tep_danh_muc.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            return None
+        cac_tep = du_lieu.get("cac_tep") if isinstance(du_lieu, dict) else None
+        if (
+            not isinstance(cac_tep, list)
+            or not cac_tep
+            or not all(isinstance(ten, str) and ten for ten in cac_tep)
+        ):
+            return None
+        ds_duong_dan = [thu_muc_bang / ten for ten in cac_tep]
+        if not all(p.is_file() for p in ds_duong_dan):
+            return None
+        return ds_duong_dan
+
+    @classmethod
+    def _ghi_danh_muc(
+        cls,
+        thu_muc_bang: Path,
+        ten_bang: str,
+        nguon: str,
+        danh_sach_tep: list[Path],
+    ) -> None:
+        """Ghi tep danh muc _hoan_tat.json sau khi tai xong toan bo bang."""
+        noi_dung = json.dumps(
+            {
+                "bang": ten_bang,
+                "nguon": nguon,
+                "cac_tep": [p.name for p in danh_sach_tep],
+            },
+            indent=2,
+        )
+        cls._ghi_tep_an_toan(thu_muc_bang / cls.TEN_DANH_MUC, noi_dung)
 
     def _lay_ma_drive(self, ten_bang: str) -> str | None:
         """Lay ma tep Google Drive hop le cua bang (bo qua chuoi giu cho '<...>')."""
@@ -237,10 +278,11 @@ class BoTaiDuLieu:
         noi_dung_da_loc = bang[ds_cot_tai].to_csv(index=False)
         tep_dich = thu_muc_bang / "trang_001.csv"
         self._ghi_tep_an_toan(tep_dich, noi_dung_da_loc)
+        self._ghi_danh_muc(thu_muc_bang, ten_bang, "drive", [tep_dich])
         return [tep_dich]
 
     def _tai_tu_api(self, ten_bang: str, thu_muc_bang: Path) -> list[Path]:
-        """Tai toan bo du lieu tho cua mot bang qua API Socrata theo trang."""
+        """Tai toan bo du lieu tho cua mot bang qua API Socrata, tai tiep trang thieu."""
         url = f"{self.url_goc}/{self.ma_bang[ten_bang]}.csv"
         dieu_kien_nam = (
             f"crash_date >= '{self.nam}-01-01T00:00:00' "
@@ -250,6 +292,21 @@ class BoTaiDuLieu:
         so_trang = 1
 
         while True:
+            tep_trang = thu_muc_bang / f"trang_{so_trang:03d}.csv"
+            if tep_trang.is_file():
+                try:
+                    noi_dung_cu = tep_trang.read_text(encoding="utf-8")
+                except (OSError, UnicodeDecodeError) as loi:
+                    raise LoiNguonDuLieu(
+                        f"Khong doc duoc tep bo dem '{tep_trang}': {loi}"
+                    ) from loi
+                so_dong = self._dem_dong_du_lieu(noi_dung_cu, str(tep_trang))
+                danh_sach_tep.append(tep_trang)
+                if so_dong < self.kich_thuoc_trang:
+                    break
+                so_trang += 1
+                continue
+
             params: dict[str, str | int] = {
                 "$where": dieu_kien_nam,
                 "$order": ":id",
@@ -266,7 +323,6 @@ class BoTaiDuLieu:
                     )
                 break
 
-            tep_trang = thu_muc_bang / f"trang_{so_trang:03d}.csv"
             self._ghi_tep_an_toan(tep_trang, noi_dung)
             danh_sach_tep.append(tep_trang)
 
@@ -274,6 +330,7 @@ class BoTaiDuLieu:
                 break
             so_trang += 1
 
+        self._ghi_danh_muc(thu_muc_bang, ten_bang, "api", danh_sach_tep)
         return danh_sach_tep
 
     def tai_bang(self, ten_bang: str, nguon: str | None = None) -> list[Path]:
@@ -296,10 +353,9 @@ class BoTaiDuLieu:
             )
 
         thu_muc_bang = self.thu_muc_tho / ten_bang
-        if thu_muc_bang.is_dir():
-            co_san = sorted(p for p in thu_muc_bang.glob("*.csv") if p.is_file())
-            if co_san:
-                return co_san
+        co_san = self._lay_bo_dem_hop_le(thu_muc_bang)
+        if co_san is not None:
+            return co_san
 
         try:
             thu_muc_bang.mkdir(parents=True, exist_ok=True)

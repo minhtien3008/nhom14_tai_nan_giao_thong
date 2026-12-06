@@ -142,3 +142,43 @@ def test_tai_du_lieu_tu_drive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     )
     with pytest.raises(LoiNguonDuLieu, match="HTML"):
         BoTaiDuLieu(CauHinh(du_lieu)).tai_bang("va_cham")
+
+
+def test_tai_du_lieu_tai_tiep_khi_trang_hai_mat_mang(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Trang 2 mat mang thi khong coi bo dem da du; lan sau tu tai tiep trang 2."""
+    trang_1 = "crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\nR2,2024-01-02,DARKNESS\n"
+    trang_2 = "crash_record_id,crash_date,lighting_condition\nR3,2024-01-03,DAYLIGHT\n"
+    da_co_mang_lai = False
+    offsets_da_goi: list[int] = []
+
+    def gia_lap_get(url, params=None, timeout=None):
+        offset = int(params["$offset"])
+        offsets_da_goi.append(offset)
+        if offset == 0:
+            return SimpleNamespace(status_code=200, text=trang_1)
+        if not da_co_mang_lai:
+            raise requests.ConnectionError("Mat mang o trang 2")
+        return SimpleNamespace(status_code=200, text=trang_2)
+
+    monkeypatch.setattr(requests, "get", gia_lap_get)
+    bo_tai = BoTaiDuLieu(_cau_hinh_thu(tmp_path))
+
+    # Lan 1: trang 1 luu xong, trang 2 mat mang -> phat loi, chua co danh muc hoan tat.
+    with pytest.raises(LoiNguonDuLieu):
+        bo_tai.tai_bang("va_cham", nguon="api")
+    assert not bo_tai.da_co_du_lieu
+    assert not (bo_tai.thu_muc_tho / "va_cham" / BoTaiDuLieu.TEN_DANH_MUC).exists()
+
+    # Lan 2: co mang lai -> giu trang 1, chi tai tiep offset=2 roi ghi danh muc.
+    da_co_mang_lai = True
+    offsets_da_goi.clear()
+    ds = bo_tai.tai_bang("va_cham", nguon="api")
+    assert [p.name for p in ds] == ["trang_001.csv", "trang_002.csv"]
+    assert offsets_da_goi == [2]
+
+    # Lan 3: da du danh muc -> dung bo dem, 0 lan goi mang.
+    offsets_da_goi.clear()
+    assert bo_tai.tai_bang("va_cham", nguon="api") == ds
+    assert offsets_da_goi == []

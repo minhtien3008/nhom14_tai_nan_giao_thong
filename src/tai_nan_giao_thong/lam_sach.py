@@ -9,6 +9,7 @@ from .lop_co_so import (
     BangRongError,
     CotToanGiaTriThieuError,
     KhoaTrungError,
+    LoiDoAn,
     ThieuCotError,
 )
 
@@ -99,6 +100,7 @@ class BoLamSach(ABC):
             BangRongError: khi df khong co dong nao.
             ThieuCotError: khi thieu cot bat buoc.
             CotToanGiaTriThieuError: khi mot cot bat buoc toan gia tri thieu.
+            LoiDoAn: khi co nhan muc thuong chua duoc duyet trong cau hinh.
         """
 
         df_copy = df.copy()
@@ -122,12 +124,13 @@ class BoLamSach(ABC):
             raise BangRongError("df khong co dong nao")
 
         ten_bang = self.nhan_dien_bang(df)
-        ds_cot = self.cot_bat_buoc[ten_bang]
+        ds_cot = self.cau_hinh["cot_tai"][ten_bang]
         cot_thieu = [cot for cot in ds_cot if cot not in df.columns]
 
         if cot_thieu:
-            raise ThieuCotError(f"Bang {ten_bang} thieu cot bat buoc: {', '.join(cot_thieu)}")
-        
+            raise ThieuCotError(
+                f"Bang {ten_bang} thieu cot dau vao: {', '.join(cot_thieu)}"
+            )
 
     def _kiem_tra_bang_toan_thieu(self, df: pd.DataFrame) -> None:
         """Bao loi khi cot bat buoc toan NA."""
@@ -138,7 +141,6 @@ class BoLamSach(ABC):
         for cot in ds_cot:
             if df[cot].isna().all():
                 raise CotToanGiaTriThieuError(f"cot {cot} toan gia tri thieu")
-
 
     def _chuan_hoa_chung(self, df: pd.DataFrame) -> pd.DataFrame:
         """Doi gia tri gac thanh NA, bo khoang trang va viet hoa danh muc."""
@@ -171,22 +173,44 @@ class BoLamSachVaCham(BoLamSach):
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Doi ngay gio, lay gio; dat toc do va toa do khong hop le thanh NA."""
 
-        df["crash_date"] = pd.to_datetime(df["crash_date"], format="ISO8601", errors="coerce")
+        df["crash_date"] = pd.to_datetime(
+            df["crash_date"], format="ISO8601", errors="coerce"
+        )
 
-        df["crash_hour"] = df["crash_hour"].astype(int, errors="coerce")
-        df["crash_hour"] = df.loc[df["crash_hour"].between(self.mien_hop_le["gio_min"], self.mien_hop_le["gio_max"]), "crash_hour"]
+        df["crash_hour"] = pd.to_numeric(df["crash_hour"], errors="coerce")
+        gio_hop_le = df["crash_hour"].between(
+            self.mien_hop_le["gio_min"], self.mien_hop_le["gio_max"]
+        ) & (df["crash_hour"] % 1 == 0)
+        df["crash_hour"] = df["crash_hour"].where(gio_hop_le).astype("Int8")
 
-        df["post_speed_limit"] = df["post_speed_limit"].astype(int, errors="coerce")
-        toc_do_hop_le = df["post_speed_limit"] % self.mien_hop_le["boi_so_toc_do"] == 0
-        df["post_speed_limit"] = df.loc[toc_do_hop_le, "post_speed_limit"]
+        df["posted_speed_limit"] = pd.to_numeric(
+            df["posted_speed_limit"], errors="coerce"
+        )
+        toc_do_hop_le = (df["posted_speed_limit"] >= 0) & (
+            df["posted_speed_limit"] % self.mien_hop_le["boi_so_toc_do"] == 0
+        )
 
-        df["latitude"] = df["latitude"].astype(float, errors="coerce")
-        df["latitude"] = df.loc[df["latitude"].between(self.mien_hop_le["vi_do_min"], self.mien_hop_le["vi_do_max"]), "latitude"]
+        df["posted_speed_limit"] = df["posted_speed_limit"].where(toc_do_hop_le)
 
-        df["longitude"] = df["longitude"].astype(float, errors="coerce")
-        df["longitude"] = df.loc[df["longitude"].between(self.mien_hop_le["kinh_do_min"], self.mien_hop_le["kinh_do_max"]), "longitude"]
+        df["latitude"] = pd.to_numeric(df["latitude"], errors="coerce")
+        df["longitude"] = pd.to_numeric(df["longitude"], errors="coerce")
+
+        vi_do_sai = df["latitude"].notna() & ~df["latitude"].between(
+            self.mien_hop_le["vi_do_min"],
+            self.mien_hop_le["vi_do_max"],
+        )
+        kinh_do_sai = df["longitude"].notna() & ~df["longitude"].between(
+            self.mien_hop_le["kinh_do_min"],
+            self.mien_hop_le["kinh_do_max"],
+        )
+
+        df.loc[
+            vi_do_sai | kinh_do_sai,
+            ["latitude", "longitude"],
+        ] = pd.NA
 
         return df
+
 
 class BoLamSachPhuongTien(BoLamSach):
     """Lam sach nam xe va bo phuong tien trung khoa (crash_record_id, unit_no)."""
@@ -202,9 +226,10 @@ class BoLamSachPhuongTien(BoLamSach):
                 None khi chua co thong tin nguoi tham chieu.
         """
         super().__init__(cau_hinh)
-        self.ma_xe_co_nguoi = set(ma_xe_co_nguoi) if ma_xe_co_nguoi is not None else set()
+        self.ma_xe_co_nguoi = (
+            set(ma_xe_co_nguoi) if ma_xe_co_nguoi is not None else set()
+        )
         self._nhom_trung = pd.DataFrame()
-
 
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Dat nam xe ngoai mien thanh NA, bo xe trung khoa va luu cac nhom trung."""
@@ -281,7 +306,8 @@ class BoLamSachPhuongTien(BoLamSach):
                 ung_vien = nhom.loc[co_nguoi]
 
         cot_thong_tin = [
-            cot for cot in ung_vien.columns
+            cot
+            for cot in ung_vien.columns
             if cot not in ["crash_unit_id", "crash_record_id", "unit_no"]
         ]
         co_thong_tin = ung_vien[cot_thong_tin].notna().any(axis=1)
@@ -309,20 +335,35 @@ class BoLamSachNguoi(BoLamSach):
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
         """Xu ly tuoi sai, chuan hoa thanh pho va gan la_ksi; khong loai nguoi."""
 
-        # Xu ly tuoi 
+        # Xu ly tuoi
         df["age"] = pd.to_numeric(df["age"], errors="coerce")
-        df["age"] = df["age"].astype("Int64")
-
-        tuoi_trong_mien_hop_le = df["age"].between(self.mien_hop_le["tuoi_min"], self.mien_hop_le["tuoi_max"])
-        tuoi_0_khong_la_driver = df["age"] != 0
-
-        df["age"] = df.loc[tuoi_trong_mien_hop_le & tuoi_0_khong_la_driver, "age"]
+        tuoi_trong_mien_hop_le = df["age"].between(
+            self.mien_hop_le["tuoi_min"], self.mien_hop_le["tuoi_max"]
+        ) & (df["age"] % 1 == 0)
+        quy_tac = self.cau_hinh["lam_sach"]
+        tuoi_0_khong_hop_le = (df["age"] == 0) & df["person_type"].isin(
+            quy_tac["tuoi_0_khong_hop_le_voi"]
+        )
+        tuoi_hop_le = tuoi_trong_mien_hop_le & ~tuoi_0_khong_hop_le
+        df["age"] = df["age"].where(tuoi_hop_le).astype("Int64")
 
         # Xu ly thanh pho
-        df["city"] = df["city"].replace(self.cau_hinh["bien_the_thanh_pho"])
+        df["city"] = df["city"].replace(quy_tac["bien_the_thanh_pho"])
 
         # Muc thuong hop le
-        df["la_ksi"] = df["injury_classification"].isin(self.cau_hinh["phan_tich"]["muc_thuong_ksi"]).astype("boolean")
+        muc_thuong = df["injury_classification"]
+        nhan_chua_duyet = muc_thuong.notna() & ~muc_thuong.isin(
+            quy_tac["muc_thuong_hop_le"]
+        )
+        if nhan_chua_duyet.any():
+            cac_nhan = sorted(muc_thuong.loc[nhan_chua_duyet].unique())
+            raise LoiDoAn(f"Muc thuong chua duoc duyet trong cau hinh: {cac_nhan}")
+
+        df["la_ksi"] = (
+            df["injury_classification"]
+            .isin(self.cau_hinh["phan_tich"]["muc_thuong_ksi"])
+            .astype("boolean")
+        )
         df.loc[df["injury_classification"].isna(), "la_ksi"] = pd.NA
 
         return df

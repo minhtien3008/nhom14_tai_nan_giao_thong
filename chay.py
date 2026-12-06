@@ -43,7 +43,12 @@ def _nap(_cau_hinh: CauHinh) -> None:
 
 
 def _lam_sach(cau_hinh: CauHinh) -> None:
-    """Doc ba bang tho, goi bo lam sach va ghep, roi xuat ket qua."""
+    """Doc ba bang tho, goi bo lam sach va ghep, roi xuat ket qua.
+
+    Voi moi bang, ghi so dong truoc va sau lam sach cung bon thong ke.
+    Sau khi ghep, ghi so dong nguoi truoc va sau ghep va so dong
+    khong khop theo tung ly do.
+    """
     duong_dan = cau_hinh["duong_dan"]
     thu_muc_tam = Path(duong_dan["thu_muc_tam"])
     thu_muc_bang = Path(duong_dan["thu_muc_bang"])
@@ -80,9 +85,20 @@ def _lam_sach(cau_hinh: CauHinh) -> None:
     )
 
     bo_thong_ke = BoThongKeLamSach(cau_hinh)
-    for ten, bang in bang_sach.items():
-        thong_ke = bo_thong_ke.thong_ke(bang_tho[ten], bang)
-        _ghi_nhat_ky(tep_nhat_ky, f"Thong ke lam sach {ten}: {thong_ke}")
+    for ten, sau in bang_sach.items():
+        truoc = bang_tho[ten]
+        thong_ke = bo_thong_ke.thong_ke(truoc, sau)
+        _ghi_nhat_ky(
+            tep_nhat_ky,
+            f"Thong ke lam sach {ten}: vao={len(truoc)}, ra={len(sau)}, "
+            f"thong ke={thong_ke}",
+        )
+
+    _ghi_nhat_ky(
+        tep_nhat_ky,
+        f"Ghep nguoi: vao={len(bang_sach['nguoi'])}, ra={len(nguoi_ghep)}, "
+        f"khong khop theo ly do={bo_ghep.so_dong_khong_khop}",
+    )
 
     thu_muc_bang.mkdir(parents=True, exist_ok=True)
     bo_xe.nhom_trung.to_csv(thu_muc_bang / "b0_xe_trung_khoa.csv", index=False)

@@ -4,6 +4,7 @@ import copy
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 import yaml
 
@@ -12,88 +13,8 @@ from tai_nan_giao_thong.lop_co_so import LoiCauHinh
 
 
 def tao_du_lieu_hop_le() -> dict[str, Any]:
-    """Tao ban sao tu dien cau hinh hop le dung cho cac ca kiem thu."""
-    return {
-        "nhom": "14",
-        "thanh_vien": ["24280035", "24280108", "24280014", "24280075"],
-        "seed": 20262,
-        "nam": 2024,
-        "duong_dan": {
-            "thu_muc_tho": "data/raw/chicago",
-            "thu_muc_tam": "data/interim",
-            "thu_muc_sach": "data/processed",
-            "thu_muc_bang": "ket_qua/bang",
-            "thu_muc_hinh": "ket_qua/hinh",
-            "tep_tom_tat": "ket_qua/tom_tat.json",
-            "tep_nhat_ky": "ket_qua/nhat_ky.log",
-        },
-        "api": {
-            "url_goc": "https://data.cityofchicago.org/resource",
-            "kich_thuoc_trang": 50000,
-            "thoi_gian_cho": 120,
-            "so_lan_thu_lai": 3,
-            "ma_bang": {
-                "va_cham": "85ca-t3if",
-                "phuong_tien": "68nd-jvt3",
-                "nguoi": "u6pd-qa9d",
-            },
-        },
-        "cot_tai": {
-            "va_cham": ["crash_record_id", "crash_date", "lighting_condition"],
-            "phuong_tien": ["crash_unit_id", "crash_record_id", "unit_no"],
-            "nguoi": [
-                "person_id",
-                "crash_record_id",
-                "person_type",
-                "injury_classification",
-            ],
-        },
-        "cot_bat_buoc": {
-            "va_cham": ["crash_record_id", "crash_date", "lighting_condition"],
-            "phuong_tien": ["crash_unit_id", "crash_record_id", "unit_no"],
-            "nguoi": [
-                "person_id",
-                "crash_record_id",
-                "person_type",
-                "injury_classification",
-            ],
-        },
-        "lam_sach": {
-            "gia_tri_gac": {
-                "va_cham": {"lighting_condition": ["UNKNOWN"]},
-                "phuong_tien": {"vehicle_type": ["UNKNOWN/NA"]},
-                "nguoi": {"sex": ["X"]},
-            },
-            "mien_hop_le": {
-                "nam_xe_min": 1950,
-                "nam_xe_max": 2025,
-                "tuoi_min": 0,
-                "tuoi_max": 110,
-                "boi_so_toc_do": 5,
-                "vi_do_min": 41.6,
-                "vi_do_max": 42.1,
-                "kinh_do_min": -88.0,
-                "kinh_do_max": -87.5,
-            },
-            "bien_the_thanh_pho": {"CHGO": "CHICAGO"},
-            "doi_ten_cot": {"person_id": "ma_nguoi"},
-        },
-        "phan_tich": {
-            "muc_thuong_ksi": ["FATAL", "INCAPACITATING INJURY"],
-            "so_nguoi_toi_thieu": 300,
-            "nhom_nguoi": {"PEDESTRIAN": "di_bo"},
-            "nhom_anh_sang": {"DAYLIGHT": "ngay"},
-            "loai_xe_con": ["PASSENGER"],
-            "moc_doi_xe": [
-                {"ten": "0-4", "tu": 0, "den": 4},
-                {"ten": "15+", "tu": 15, "den": None},
-            ],
-        },
-        "bieu_do": {
-            "dpi": 150,
-            "danh_sach": ["h1_ksi_theo_nhom_anh_sang.png"],
-        },
-    }
+    """Tao ban sao tu dien cau hinh hop le tu cau_hinh.yaml mac dinh."""
+    return copy.deepcopy(CauHinh.mac_dinh()._du_lieu)
 
 
 def test_cau_hinh_tu_tep_va_truy_xuat_hop_le(tmp_path: Path) -> None:
@@ -109,6 +30,38 @@ def test_cau_hinh_tu_tep_va_truy_xuat_hop_le(tmp_path: Path) -> None:
 
     with pytest.raises(LoiCauHinh, match="khong_co"):
         _ = ch["khong_co"]
+
+
+def test_cau_hinh_mac_dinh_khop_luoc_do_17_cot_va_giu_na() -> None:
+    """Cau hinh mac dinh tao dung 17 cot dau ra theo thu tu luoc do 2 va giu NA."""
+    ch = CauHinh.mac_dinh()
+    kieu = ch["lam_sach"]["kieu_cot_dau_ra"]
+    doi_ten = ch["lam_sach"]["doi_ten_cot"]
+    ten_sau_doi = [doi_ten.get(cot, cot) for cot in kieu]
+
+    assert ten_sau_doi == [
+        "ma_nguoi",
+        "ma_vu",
+        "ma_xe",
+        "loai_nguoi",
+        "muc_thuong",
+        "la_ksi",
+        "tuoi",
+        "gioi_tinh",
+        "thanh_pho",
+        "thoi_diem",
+        "gio",
+        "anh_sang",
+        "thoi_tiet",
+        "loai_bao_cao",
+        "loai_don_vi",
+        "loai_xe",
+        "nam_xe",
+    ]
+    bang_mau = pd.DataFrame({cot: [pd.NA] for cot in kieu}).astype(kieu)
+    ket_qua = bang_mau.rename(columns=doi_ten)
+    assert list(ket_qua.columns) == ten_sau_doi
+    assert ket_qua.isna().all().all()
 
 
 def test_tu_tep_byte_khong_hop_le_utf8(tmp_path: Path) -> None:
@@ -129,31 +82,23 @@ def test_tu_tep_gia_tri_yaml_gay_value_error_phat_loi_cau_hinh(tmp_path: Path) -
         CauHinh.tu_tep(tep)
 
 
-def test_cot_tai_danh_sach_long_nhau_phat_loi_cau_hinh() -> None:
-    """Phan tu la danh sach long [[person_id]] phai phat LoiCauHinh thay vi TypeError."""
-    du_lieu = tao_du_lieu_hop_le()
-    du_lieu["cot_tai"]["nguoi"] = [["person_id"]]
-
+def test_cot_tai_va_cot_bat_buoc_sai_kieu_phat_loi_cau_hinh() -> None:
+    """Phan tu long nhau hoac khong phai chuoi trong cot_tai/cot_bat_buoc phai bi chan."""
+    du_lieu_long = tao_du_lieu_hop_le()
+    du_lieu_long["cot_tai"]["nguoi"] = [["person_id"]]
     with pytest.raises(LoiCauHinh, match=r"cot_tai\.nguoi\[0\]"):
-        CauHinh(du_lieu)
+        CauHinh(du_lieu_long)
 
+    du_lieu_so = tao_du_lieu_hop_le()
+    vi_tri = len(du_lieu_so["cot_tai"]["nguoi"])
+    du_lieu_so["cot_tai"]["nguoi"].append(17)
+    with pytest.raises(LoiCauHinh, match=rf"cot_tai\.nguoi\[{vi_tri}\]"):
+        CauHinh(du_lieu_so)
 
-def test_cot_tai_chua_ten_cot_dang_so_phat_loi_cau_hinh() -> None:
-    """Them so nguyen vao cot_tai du cot bat buoc van du van phai bi chan."""
-    du_lieu = tao_du_lieu_hop_le()
-    du_lieu["cot_tai"]["nguoi"].append(17)
-
-    with pytest.raises(LoiCauHinh, match=r"cot_tai\.nguoi\[4\]"):
-        CauHinh(du_lieu)
-
-
-def test_cot_bat_buoc_tron_chuoi_va_so_phat_loi_cau_hinh() -> None:
-    """Danh sach tron kieu [cot_thieu, 17] phai phat LoiCauHinh truoc khi sorted."""
-    du_lieu = tao_du_lieu_hop_le()
-    du_lieu["cot_bat_buoc"]["nguoi"] = ["cot_thieu", 17]
-
+    du_lieu_bb = tao_du_lieu_hop_le()
+    du_lieu_bb["cot_bat_buoc"]["nguoi"] = ["cot_thieu", 17]
     with pytest.raises(LoiCauHinh, match=r"cot_bat_buoc\.nguoi\[1\]"):
-        CauHinh(du_lieu)
+        CauHinh(du_lieu_bb)
 
 
 @pytest.mark.parametrize(
@@ -168,27 +113,23 @@ def test_khoi_cau_hinh_bang_null_phat_loi_cau_hinh(khoa_lon: str) -> None:
         CauHinh(du_lieu)
 
 
-def test_api_ma_bang_rong_hoac_url_sai_phat_loi_cau_hinh() -> None:
-    """api.ma_bang rong {} hoac api.url_goc thieu http(s)/hostname phai bi tu choi."""
+def test_api_va_duong_dan_sai_phat_loi_cau_hinh() -> None:
+    """api.ma_bang rong, api.url_goc sai hoac thieu duong_dan phai phat LoiCauHinh."""
     du_lieu_rong = tao_du_lieu_hop_le()
     du_lieu_rong["api"]["ma_bang"] = {}
     with pytest.raises(LoiCauHinh, match=r"api\.ma_bang"):
         CauHinh(du_lieu_rong)
 
     for url_sai in ("ftp://data.cityofchicago.org", "https://", "https://[::1"):
-        du_lieu_url = copy.deepcopy(tao_du_lieu_hop_le())
+        du_lieu_url = tao_du_lieu_hop_le()
         du_lieu_url["api"]["url_goc"] = url_sai
         with pytest.raises(LoiCauHinh, match=r"api\.url_goc"):
             CauHinh(du_lieu_url)
 
-
-def test_duong_dan_thieu_khoa_con_phat_loi_cau_hinh() -> None:
-    """Thieu mot duong dan bat buoc trong khoi duong_dan phai phat LoiCauHinh."""
-    du_lieu = tao_du_lieu_hop_le()
-    del du_lieu["duong_dan"]["tep_tom_tat"]
-
+    du_lieu_dd = tao_du_lieu_hop_le()
+    del du_lieu_dd["duong_dan"]["tep_tom_tat"]
     with pytest.raises(LoiCauHinh, match=r"duong_dan\.tep_tom_tat"):
-        CauHinh(du_lieu)
+        CauHinh(du_lieu_dd)
 
 
 @pytest.mark.parametrize(
@@ -196,14 +137,17 @@ def test_duong_dan_thieu_khoa_con_phat_loi_cau_hinh() -> None:
     [
         ("nam_xe_min", "nam_xe_max", 9999, 2025),
         ("tuoi_min", "tuoi_max", 80, 10),
+        ("gio_min", "gio_max", 20, 5),
+        ("gio_min", "gio_max", -1, 23),
+        ("gio_min", "gio_max", 0, 24),
         ("vi_do_min", "vi_do_max", 45.0, 41.0),
         ("kinh_do_min", "kinh_do_max", -80.0, -88.0),
     ],
 )
-def test_mien_hop_le_min_lon_hon_max_phat_loi_cau_hinh(
+def test_mien_hop_le_sai_nguong_phat_loi_cau_hinh(
     khoa_min: str, khoa_max: str, gia_tri_min: float, gia_tri_max: float
 ) -> None:
-    """Moi cap nguong co min > max trong lam_sach.mien_hop_le deu phai phat LoiCauHinh."""
+    """Moi cap nguong sai trong lam_sach.mien_hop_le (gom gio_min/gio_max) deu bi chan."""
     du_lieu = tao_du_lieu_hop_le()
     du_lieu["lam_sach"]["mien_hop_le"][khoa_min] = gia_tri_min
     du_lieu["lam_sach"]["mien_hop_le"][khoa_max] = gia_tri_max
@@ -213,9 +157,118 @@ def test_mien_hop_le_min_lon_hon_max_phat_loi_cau_hinh(
 
 
 def test_kieu_bool_bi_loai_khoi_truong_so_nguyen() -> None:
-    """Gia tri True/False khong duoc chap nhan cho cac khoa so nguyen."""
+    """Gia tri True/False khong duoc chap nhan cho seed va gio_min/gio_max."""
     du_lieu = tao_du_lieu_hop_le()
     du_lieu["seed"] = True
-
     with pytest.raises(LoiCauHinh, match="seed"):
+        CauHinh(du_lieu)
+
+    du_lieu_gio = tao_du_lieu_hop_le()
+    du_lieu_gio["lam_sach"]["mien_hop_le"]["gio_min"] = True
+    with pytest.raises(LoiCauHinh, match="gio_min"):
+        CauHinh(du_lieu_gio)
+
+
+@pytest.mark.parametrize(
+    ("sua_du_lieu", "mau_loi"),
+    [
+        (lambda d: d["lam_sach"].pop("cot_danh_muc"), r"cot_danh_muc"),
+        (lambda d: d["lam_sach"]["cot_danh_muc"].pop("nguoi"), r"cot_danh_muc"),
+        (
+            lambda d: d["lam_sach"]["cot_danh_muc"]["nguoi"].append("person_id"),
+            r"ma dinh danh",
+        ),
+        (
+            lambda d: d["lam_sach"]["cot_danh_muc"]["va_cham"].append("khong_tai"),
+            r"cot_tai\.va_cham",
+        ),
+        (
+            lambda d: d["lam_sach"].update(tuoi_0_khong_hop_le_voi=[""]),
+            r"tuoi_0_khong_hop_le_voi",
+        ),
+        (
+            lambda d: d["lam_sach"].update(muc_thuong_hop_le=None),
+            r"muc_thuong_hop_le",
+        ),
+        (
+            lambda d: d["phan_tich"]["muc_thuong_ksi"].append("NHAN_LA"),
+            r"muc_thuong_hop_le",
+        ),
+    ],
+)
+def test_lam_sach_khoa_moi_va_ksi_mau_thuan_phat_loi_cau_hinh(
+    sua_du_lieu: Any, mau_loi: str
+) -> None:
+    """Kiem tra cot_danh_muc, tuoi_0_khong_hop_le_voi, muc_thuong_hop_le va KSI."""
+    du_lieu = tao_du_lieu_hop_le()
+    sua_du_lieu(du_lieu)
+    with pytest.raises(LoiCauHinh, match=mau_loi):
+        CauHinh(du_lieu)
+
+
+@pytest.mark.parametrize(
+    ("sua_du_lieu", "mau_loi"),
+    [
+        (lambda d: d["lam_sach"].pop("cot_ghep"), r"cot_ghep"),
+        (lambda d: d["lam_sach"]["cot_ghep"].pop("va_cham"), r"cot_ghep"),
+        (lambda d: d["lam_sach"]["cot_ghep"].update(nguoi=[]), r"cot_ghep\.nguoi"),
+        (lambda d: d["lam_sach"]["cot_ghep"]["nguoi"].append("age"), r"trung lap"),
+        (
+            lambda d: d["lam_sach"]["cot_ghep"]["va_cham"].append("la_ksi"),
+            r"cot_tai\.va_cham",
+        ),
+        (
+            lambda d: d["lam_sach"]["cot_ghep"]["phuong_tien"].remove("vehicle_id"),
+            r"khoa ghep",
+        ),
+        (
+            lambda d: d["lam_sach"]["cot_ghep"]["phuong_tien"].append(
+                "crash_record_id"
+            ),
+            r"giao nhau|trung ten",
+        ),
+        (
+            lambda d: d["lam_sach"]["kieu_cot_dau_ra"].update(age="int64"),
+            r"kieu giu NA",
+        ),
+        (
+            lambda d: d["lam_sach"]["kieu_cot_dau_ra"].pop("city"),
+            r"khong khop",
+        ),
+        (
+            lambda d: d["lam_sach"]["kieu_cot_dau_ra"].update(cot_thua="string"),
+            r"khong khop",
+        ),
+        (
+            lambda d: d["lam_sach"]["doi_ten_cot"].update(city="ma_nguoi"),
+            r"trung lap",
+        ),
+    ],
+)
+def test_cot_ghep_va_kieu_cot_dau_ra_khong_hop_le_phat_loi_cau_hinh(
+    sua_du_lieu: Any, mau_loi: str
+) -> None:
+    """Chan moi sai lech o cot_ghep, kieu_cot_dau_ra va doi_ten_cot trung ten."""
+    du_lieu = tao_du_lieu_hop_le()
+    sua_du_lieu(du_lieu)
+    with pytest.raises(LoiCauHinh, match=mau_loi):
+        CauHinh(du_lieu)
+
+
+@pytest.mark.parametrize(
+    ("khoa", "gia_tri_sai"),
+    [
+        ("cot_bat_buoc_phan_nhom", []),
+        ("nhom_nguoi_mac_dinh", ""),
+        ("nhom_anh_sang_mac_dinh", None),
+        ("nhom_nguoi_ap_dung_doi_xe", [123]),
+    ],
+)
+def test_phan_tich_khoa_phan_nhom_moi_sai_phat_loi_cau_hinh(
+    khoa: str, gia_tri_sai: Any
+) -> None:
+    """Bon khoa phan nhom moi trong phan_tich phai dung kieu va khong rong."""
+    du_lieu = tao_du_lieu_hop_le()
+    du_lieu["phan_tich"][khoa] = gia_tri_sai
+    with pytest.raises(LoiCauHinh, match=rf"phan_tich\.{khoa}"):
         CauHinh(du_lieu)

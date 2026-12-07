@@ -17,7 +17,7 @@ Ba bảng đầu vào lấy các vụ tai nạn trong năm **2024** (`01/01/2024
 | `nguoi_tho` (`data/interim/nguoi_tho.pkl`) | Đầu vào ([`u6pd-qa9d`](https://data.cityofchicago.org/Transportation/Traffic-Crashes-People/u6pd-qa9d/about_data)) | Một người liên quan trong vụ va chạm | `person_id` | 246.702 dòng, 9 cột |
 | `nguoi_ghep` (`data/processed/nguoi_ghep.pkl`) | Sau làm sạch & ghép | Một người liên quan kèm thông tin vụ và xe | `ma_nguoi` | Giữ số dòng bảng người đầu vào, 17 cột |
 | `b1_ksi_theo_nhom_anh_sang.csv`, `b2_ksi_theo_doi_xe.csv` (`ket_qua/bang/`) | Tổng hợp phân tích | Một nhóm phân tích tỷ lệ thương nặng/tử vong (KSI) | Các cột chia nhóm | Theo từng bảng nhóm |
-| `b0_xe_trung_khoa.csv`, `b0_dong_khong_khop.csv` (`ket_qua/bang/`) | Đối chiếu chất lượng | Một dòng xe trùng khóa / một trường hợp thiếu liên kết | — | Theo kết quả kiểm tra |
+| `b0_xe_trung_khoa.csv`, `b0_dong_khong_khop.csv` (`ket_qua/bang/`) | Đối chiếu chất lượng | Một dòng thuộc nhóm xe trùng khóa / một trường hợp thiếu liên kết | — | Theo kết quả kiểm tra |
 
 ---
 
@@ -45,8 +45,8 @@ Khi đọc từ tệp CSV gốc, cả **26 cột đều đọc dạng chuỗi (`
 | --- | --- | --- | --- | --- |
 | `crash_unit_id` | `string` | — | Chuỗi mã định danh duy nhất | Mã bản ghi đơn vị tham gia (khóa chính bảng thô; số lớn hơn không có nghĩa cập nhật sau). |
 | `crash_record_id` | `string` | — | Chuỗi mã vụ | Mã vụ va chạm mà đơn vị này tham gia (khóa ngoại tham chiếu `va_cham_tho.crash_record_id`). |
-| `unit_no` | `string` | — | Chuỗi số thứ tự đơn vị trong vụ (`"1"`, `"2"`…) | Số thứ tự đơn vị trong phạm vi một vụ; đi cùng `crash_record_id` để nhận diện xe ghi trùng. |
-| `vehicle_id` | `string` | — | Chuỗi mã xe (các mã khác `NA` phải duy nhất khi ghép; có thể thiếu ở đơn vị không phải xe) | Mã phương tiện dùng nối với bảng người. |
+| `unit_no` | `string` | — | Chuỗi số thứ tự đơn vị trong vụ (`"1"`, `"2"`…) | Cùng với `crash_record_id` tạo khóa nhóm để kiểm tra các dòng có thể trùng. |
+| `vehicle_id` | `string` | — | Chuỗi mã xe. Các mã khác `NA` phải duy nhất sau làm sạch và khi ghép. Mã có thể thiếu ở đơn vị không phải xe. | Mã phương tiện dùng nối với bảng người. |
 | `unit_type` | `string` | — | `DRIVER`, `PARKED`, `PEDESTRIAN`, `BICYCLE`… | Phân loại đơn vị tham gia vụ va chạm. |
 | `vehicle_type` | `string` | — | `PASSENGER`, `PICKUP`, `OTHER`… (mục 4.4); nhãn báo thiếu xem mục 4.5 | Loại phương tiện cơ giới. |
 | `vehicle_year` | `string` | năm | Số nguyên `1950` – `2025` (nguồn có lẫn năm nhập sai như `9999`) | Năm đời xe (model year) do nguồn ghi nhận. |
@@ -72,7 +72,7 @@ Khi đọc từ tệp CSV gốc, cả **26 cột đều đọc dạng chuỗi (`
 
 ### 3.1. Bảng phân tích chính — `nguoi_ghep` (17 cột)
 
-Bảng người được ghép trái (`left join`) với bảng vụ theo `crash_record_id` và bảng phương tiện (đã bỏ trùng) theo `vehicle_id`, giữ nguyên toàn bộ số dòng người. Bảy cột đầu vào không đưa sang bảng này (`posted_speed_limit`, `latitude`, `longitude`, `crash_unit_id`, `unit_no`, `make`, `zipcode`) chỉ dùng ở khâu kiểm tra chất lượng dữ liệu và khảo sát.
+Bảng người được ghép trái (`left join`) với bảng vụ theo `crash_record_id` và bảng phương tiện sau làm sạch theo `vehicle_id`, giữ nguyên toàn bộ số dòng người. Cách xử lý các nhóm xe trùng khóa được mô tả ở mục 3.3. Bảy cột đầu vào không đưa sang bảng này (`posted_speed_limit`, `latitude`, `longitude`, `crash_unit_id`, `unit_no`, `make`, `zipcode`) chỉ dùng ở khâu kiểm tra chất lượng dữ liệu và khảo sát.
 
 Tên và kiểu bên dưới là lược đồ bàn giao đã kiểm thử với cấu hình đầy đủ. Trong cột gốc, `nguoi`, `va_cham`, `phuong_tien` chỉ các bảng tương ứng sau làm sạch. Khóa khác `NA` phải duy nhất ở phía bảng vụ/xe; khóa `NA` bên phải không được ghép với khóa `NA` của người. Mã phía người vẫn được giữ khi không tìm thấy vụ hoặc xe; các thuộc tính bổ sung từ phía không khớp là thiếu.
 
@@ -115,13 +115,20 @@ Các nhãn vai trò, ánh sáng và giới tính nêu trong bảng là miền k�
 
 ### 3.3. Hai bảng đối chiếu chất lượng dữ liệu (`b0_*.csv`)
 
-- **`b0_xe_trung_khoa.csv`:** giữ 8 cột của bảng phương tiện (sau khi chuẩn hóa danh mục, đổi nhãn báo thiếu sang `NA` và làm sạch năm xe) và thêm cột `duoc_giu`.
+- **`b0_xe_trung_khoa.csv`** ghi mọi dòng thuộc nhóm trùng khóa `(crash_record_id, unit_no)`. Tệp gồm 8 cột của bảng phương tiện sau khi chuẩn hóa danh mục, đổi nhãn báo thiếu sang `NA` và làm sạch năm xe, cùng hai cột `duoc_giu` và `ly_do_xu_ly`.
 - **`b0_dong_khong_khop.csv`:** giữ 17 cột của `nguoi_ghep` và thêm cột `ly_do` (một người xuất hiện nhiều dòng nếu thuộc nhiều lý do).
 
 | Tên cột thêm | Thuộc tệp | Kiểu dữ liệu | Đơn vị | Miền giá trị | Ý nghĩa |
 | --- | --- | --- | --- | --- | --- |
-| `duoc_giu` | `b0_xe_trung_khoa.csv` | `boolean` trong bộ nhớ | — | `True`, `False` | `True`: dòng được giữ lại; `False`: dòng bị loại trong nhóm xe trùng `(crash_record_id, unit_no)`. CSV không lưu dtype pandas. |
+| `duoc_giu` | `b0_xe_trung_khoa.csv` | `boolean` trong bộ nhớ | — | `True`, `False` | `True` cho dòng được giữ, `False` cho dòng bị loại. Mọi dòng trong nhóm cần đối chiếu đều có giá trị `True`. |
+| `ly_do_xu_ly` | `b0_xe_trung_khoa.csv` | `string` trong bộ nhớ | — | `giu_dong_dai_dien`, `loai_dong_trung`, `giu_nhom_can_doi_chieu` | `giu_dong_dai_dien` đánh dấu dòng đại diện được giữ. `loai_dong_trung` đánh dấu dòng bị loại khi đã chọn được đại diện. `giu_nhom_can_doi_chieu` đánh dấu từng dòng được giữ trong nhóm chưa thể chọn đại diện an toàn. |
 | `ly_do` | `b0_dong_khong_khop.csv` | `string` | — | `khong_khop_va_cham`, `khong_co_ma_xe`, `khong_tim_thay_xe` | Nguyên nhân thiếu liên kết: không khớp vụ; không có mã xe (hợp lệ với đi bộ/xe đạp); hoặc có mã xe nhưng không tìm thấy xe. |
+
+Khi không thể chọn một dòng đại diện an toàn, bước làm sạch giữ toàn bộ nhóm để đối chiếu, kể cả khi nhiều dòng có mã xe được người tham chiếu.
+
+Trước khi xử lý nhóm xe, bước kiểm tra bảng phát `ThieuCotError` nếu thiếu cột đầu vào và `CotToanGiaTriThieuError` nếu một cột bắt buộc toàn `NA`. Khi xử lý nhóm xe trùng, các dòng phải có cùng một cặp khóa `(crash_record_id, unit_no)` đầy đủ. Nếu nhóm không đáp ứng điều kiện này hoặc một `vehicle_id` khác `NA` vẫn bị trùng sau làm sạch, bước làm sạch phát `KhoaTrungError`.
+
+Thống kê `ban_ghi_trung` đếm số dòng thực sự bị loại, tính bằng `len(truoc) - len(sau)`. Mọi dòng trong nhóm giữ lại để đối chiếu vẫn được tính vào `len(sau)`.
 
 ---
 

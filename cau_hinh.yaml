@@ -306,6 +306,16 @@ phan_tich:
   nhom_nguoi_mac_dinh: "khac"
   nhom_anh_sang_mac_dinh: "khong_ro"
   nhom_nguoi_ap_dung_doi_xe: ["tren_o_to"]
+  nhom_so_sanh:
+    di_bo: "di_bo"
+    xe_dap: "xe_dap"
+    tren_o_to: "tren_o_to"
+  anh_sang_so_sanh:
+    ngay: "ngay"
+    dem: "dem"
+  doi_xe_so_sanh:
+    moi: "0-4"
+    cu: "15+"
 
 # 6. Tham so xuat bieu do 
 bieu_do:

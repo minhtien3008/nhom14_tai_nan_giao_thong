@@ -272,3 +272,58 @@ def test_phan_tich_khoa_phan_nhom_moi_sai_phat_loi_cau_hinh(
     du_lieu["phan_tich"][khoa] = gia_tri_sai
     with pytest.raises(LoiCauHinh, match=rf"phan_tich\.{khoa}"):
         CauHinh(du_lieu)
+
+
+@pytest.mark.parametrize(
+    ("sua_du_lieu", "mau_loi"),
+    [
+        (
+            lambda d: d["phan_tich"].pop("nhom_so_sanh"),
+            r"phan_tich\.nhom_so_sanh",
+        ),
+        (
+            lambda d: d["phan_tich"].update(doi_xe_so_sanh=["0-4", "15+"]),
+            r"phan_tich\.doi_xe_so_sanh",
+        ),
+        (
+            lambda d: d["phan_tich"]["anh_sang_so_sanh"].pop("dem"),
+            r"phai co dung cac vai tro",
+        ),
+        (
+            lambda d: d["phan_tich"]["nhom_so_sanh"].update(xe_may="khac"),
+            r"phai co dung cac vai tro",
+        ),
+        (
+            lambda d: d["phan_tich"]["nhom_so_sanh"].update(di_bo="PEDESTRIAN"),
+            r"khong thuoc nhom da khai bao",
+        ),
+        (
+            lambda d: d["phan_tich"]["anh_sang_so_sanh"].update(dem="khong_ro"),
+            r"khong thuoc nhom da khai bao",
+        ),
+        (
+            lambda d: d["phan_tich"]["doi_xe_so_sanh"].update(cu="20+"),
+            r"khong thuoc nhom da khai bao",
+        ),
+        (
+            lambda d: d["phan_tich"]["anh_sang_so_sanh"].update(ngay="dem"),
+            r"cac nhom khac nhau",
+        ),
+        (
+            lambda d: d["phan_tich"]["doi_xe_so_sanh"].update(moi="15+"),
+            r"cac nhom khac nhau",
+        ),
+        (
+            lambda d: d["phan_tich"]["nhom_so_sanh"].update(xe_dap="di_bo"),
+            r"cac nhom khac nhau",
+        ),
+    ],
+)
+def test_phan_tich_khoa_so_sanh_sai_phat_loi_cau_hinh(
+    sua_du_lieu: Any, mau_loi: str
+) -> None:
+    """Ba khoa *_so_sanh trong phan_tich phai du vai tro, dung nhom va phan biet."""
+    du_lieu = tao_du_lieu_hop_le()
+    sua_du_lieu(du_lieu)
+    with pytest.raises(LoiCauHinh, match=mau_loi):
+        CauHinh(du_lieu)

@@ -555,6 +555,43 @@ class CauHinh:
                     f"Khoa '{duong_dan_moc}.den' phai la null hoac so nguyen >= tu."
                 )
 
+        quy_tac_so_sanh = (
+            (
+                "nhom_so_sanh",
+                frozenset({"di_bo", "xe_dap", "tren_o_to"}),
+                set(phan_tich["nhom_nguoi"].values()),
+            ),
+            (
+                "anh_sang_so_sanh",
+                frozenset({"ngay", "dem"}),
+                set(phan_tich["nhom_anh_sang"].values()),
+            ),
+            (
+                "doi_xe_so_sanh",
+                frozenset({"moi", "cu"}),
+                {moc["ten"] for moc in moc_doi_xe},
+            ),
+        )
+        for ten_khoa, tap_vai_tro, tap_nhom_hop_le in quy_tac_so_sanh:
+            duong_dan_khoa = f"phan_tich.{ten_khoa}"
+            bang_so_sanh = self._lay_dict(phan_tich, ten_khoa, duong_dan_khoa)
+            self._kiem_tra_anh_xa_chuoi(bang_so_sanh, duong_dan_khoa)
+            if set(bang_so_sanh) != tap_vai_tro:
+                ds_vai_tro = ", ".join(sorted(tap_vai_tro))
+                raise LoiCauHinh(
+                    f"Khoa '{duong_dan_khoa}' phai co dung cac vai tro: {ds_vai_tro}."
+                )
+            nhom_la = sorted(set(bang_so_sanh.values()) - tap_nhom_hop_le)
+            if nhom_la:
+                raise LoiCauHinh(
+                    f"Gia tri trong '{duong_dan_khoa}' khong thuoc nhom da khai bao: "
+                    f"{', '.join(nhom_la)}."
+                )
+            if len(set(bang_so_sanh.values())) != len(bang_so_sanh):
+                raise LoiCauHinh(
+                    f"Cac vai tro trong '{duong_dan_khoa}' phai tro toi cac nhom khac nhau."
+                )
+
     def _kiem_tra_bieu_do(self) -> None:
         """Kiem tra dpi va danh sach tep hinh trong khoi bieu_do."""
         bieu_do = self._lay_dict(self._du_lieu, "bieu_do", "bieu_do")

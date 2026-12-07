@@ -327,3 +327,45 @@ def test_phan_tich_khoa_so_sanh_sai_phat_loi_cau_hinh(
     sua_du_lieu(du_lieu)
     with pytest.raises(LoiCauHinh, match=mau_loi):
         CauHinh(du_lieu)
+
+
+def test_nhom_nguoi_ap_dung_doi_xe_kiem_tra_nhan_thuoc_nhom_nguoi() -> None:
+    """Khoa nhom_nguoi_ap_dung_doi_xe chap nhan ['tren_o_to'] va chan nhan la."""
+    du_lieu_dung = tao_du_lieu_hop_le()
+    du_lieu_dung["phan_tich"]["nhom_nguoi_ap_dung_doi_xe"] = ["tren_o_to"]
+    ch = CauHinh(du_lieu_dung)
+    assert ch["phan_tich"]["nhom_nguoi_ap_dung_doi_xe"] == ["tren_o_to"]
+
+    du_lieu_sai = tao_du_lieu_hop_le()
+    du_lieu_sai["phan_tich"]["nhom_nguoi_ap_dung_doi_xe"] = ["trne_o_to"]
+    with pytest.raises(
+        LoiCauHinh,
+        match=r"phan_tich\.nhom_nguoi_ap_dung_doi_xe.*trne_o_to",
+    ):
+        CauHinh(du_lieu_sai)
+
+
+@pytest.mark.parametrize(
+    "cot_thieu",
+    ["loai_nguoi", "anh_sang", "loai_xe", "nam_xe"],
+)
+def test_cot_bat_buoc_phan_nhom_thieu_tung_cot_phat_loi_cau_hinh(
+    cot_thieu: str,
+) -> None:
+    """Danh sach day du 4 cot hop le; bo bat ky cot nao phai phat LoiCauHinh."""
+    du_lieu_du = tao_du_lieu_hop_le()
+    assert set(du_lieu_du["phan_tich"]["cot_bat_buoc_phan_nhom"]) >= {
+        "loai_nguoi",
+        "anh_sang",
+        "loai_xe",
+        "nam_xe",
+    }
+    CauHinh(du_lieu_du)
+
+    du_lieu_thieu = tao_du_lieu_hop_le()
+    du_lieu_thieu["phan_tich"]["cot_bat_buoc_phan_nhom"].remove(cot_thieu)
+    with pytest.raises(
+        LoiCauHinh,
+        match=rf"phan_tich\.cot_bat_buoc_phan_nhom.*{cot_thieu}",
+    ):
+        CauHinh(du_lieu_thieu)

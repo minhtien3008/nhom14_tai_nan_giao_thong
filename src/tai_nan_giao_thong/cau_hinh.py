@@ -50,6 +50,7 @@ COT_SINH_THEM: dict[str, frozenset[str]] = {
 KIEU_DAU_RA_HOP_LE = frozenset(
     {"string", "category", "boolean", "Int64", "Int8", "datetime64[ns]"}
 )
+COT_PHAN_NHOM_BAT_BUOC = frozenset({"loai_nguoi", "anh_sang", "loai_xe", "nam_xe"})
 
 
 class CauHinh:
@@ -513,16 +514,22 @@ class CauHinh:
                 f"'lam_sach.muc_thuong_hop_le': {ksi_sai}"
             )
         self._lay_ds_chuoi(phan_tich, "loai_xe_con", "phan_tich.loai_xe_con")
-        self._lay_ds_chuoi(
+        ds_cot_phan_nhom = self._lay_ds_chuoi(
             phan_tich, "cot_bat_buoc_phan_nhom", "phan_tich.cot_bat_buoc_phan_nhom"
         )
+        cot_phan_nhom_thieu = sorted(COT_PHAN_NHOM_BAT_BUOC - set(ds_cot_phan_nhom))
+        if cot_phan_nhom_thieu:
+            raise LoiCauHinh(
+                "Khoa 'phan_tich.cot_bat_buoc_phan_nhom' thieu cac cot bat buoc: "
+                f"{', '.join(cot_phan_nhom_thieu)}."
+            )
         self._lay_chuoi(
             phan_tich, "nhom_nguoi_mac_dinh", "phan_tich.nhom_nguoi_mac_dinh"
         )
         self._lay_chuoi(
             phan_tich, "nhom_anh_sang_mac_dinh", "phan_tich.nhom_anh_sang_mac_dinh"
         )
-        self._lay_ds_chuoi(
+        ds_ap_dung_doi_xe = self._lay_ds_chuoi(
             phan_tich,
             "nhom_nguoi_ap_dung_doi_xe",
             "phan_tich.nhom_nguoi_ap_dung_doi_xe",
@@ -532,6 +539,14 @@ class CauHinh:
             duong_dan_khoa = f"phan_tich.{khoa_anh_xa}"
             anh_xa = self._lay_dict(phan_tich, khoa_anh_xa, duong_dan_khoa)
             self._kiem_tra_anh_xa_chuoi(anh_xa, duong_dan_khoa)
+
+        tap_nhom_nguoi = set(phan_tich["nhom_nguoi"].values())
+        nhan_doi_xe_sai = sorted(set(ds_ap_dung_doi_xe) - tap_nhom_nguoi)
+        if nhan_doi_xe_sai:
+            raise LoiCauHinh(
+                "Khoa 'phan_tich.nhom_nguoi_ap_dung_doi_xe' chua nhan khong thuoc "
+                f"'phan_tich.nhom_nguoi': {', '.join(nhan_doi_xe_sai)}."
+            )
 
         if "moc_doi_xe" not in phan_tich:
             raise LoiCauHinh("Thieu khoa bat buoc 'phan_tich.moc_doi_xe'.")
@@ -559,7 +574,7 @@ class CauHinh:
             (
                 "nhom_so_sanh",
                 frozenset({"di_bo", "xe_dap", "tren_o_to"}),
-                set(phan_tich["nhom_nguoi"].values()),
+                tap_nhom_nguoi,
             ),
             (
                 "anh_sang_so_sanh",

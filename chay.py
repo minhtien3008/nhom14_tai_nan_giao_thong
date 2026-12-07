@@ -8,7 +8,7 @@ from pickle import UnpicklingError
 
 import pandas as pd
 
-from src.tai_nan_giao_thong.cau_hinh import CauHinh
+from src.tai_nan_giao_thong.cau_hinh import BA_BANG, CauHinh
 from src.tai_nan_giao_thong.lam_sach import (
     BoGhepNguon,
     BoLamSachNguoi,
@@ -17,6 +17,7 @@ from src.tai_nan_giao_thong.lam_sach import (
     BoThongKeLamSach,
 )
 from src.tai_nan_giao_thong.lop_co_so import LoiDoAn, ThieuCotError
+from src.tai_nan_giao_thong.nap import nap_du_lieu
 
 TEP_NHAT_KY_MAC_DINH = Path("ket_qua") / "nhat_ky.log"
 
@@ -37,9 +38,21 @@ def _kiem_tra_tep(tep: Path, giai_doan_truoc: str) -> None:
         raise LoiDoAn(f"Thieu {tep}. Hay chay --giai-doan {giai_doan_truoc} truoc.")
 
 
-def _nap(_cau_hinh: CauHinh) -> None:
-    """Diem noi cho buoc kiem danh muc, tai trang thieu va doc ba bang."""
-    raise LoiDoAn("Cho BoTaiDuLieu, danh muc SHA-256 va nap_du_lieu cua Huy.")
+def _nap(cau_hinh: CauHinh) -> None:
+    """Goi nap_du_lieu cho ba bang, luu pickle va ghi nhat ky."""
+    duong_dan = cau_hinh["duong_dan"]
+    thu_muc_tho = Path(duong_dan["thu_muc_tho"])
+    thu_muc_tam = Path(duong_dan["thu_muc_tam"])
+    tep_nhat_ky = Path(duong_dan["tep_nhat_ky"])
+
+    thu_muc_tam.mkdir(parents=True, exist_ok=True)
+    for ten in BA_BANG:
+        bang = nap_du_lieu(thu_muc_tho / ten, cau_hinh=cau_hinh)
+        bang.to_pickle(thu_muc_tam / f"{ten}_tho.pkl")
+        _ghi_nhat_ky(
+            tep_nhat_ky,
+            f"Nap {ten}: vao={len(bang)}, ra={len(bang)}, loai=0",
+        )
 
 
 def _lam_sach(cau_hinh: CauHinh) -> None:
@@ -132,20 +145,16 @@ CAC_BUOC = {
 }
 
 
-def main(giai_doan: str = "", tep_cau_hinh: str = "cau_hinh.yaml") -> int:
-    """Chon va dieu phoi cac giai doan tu thu muc goc cua kho.
+def main(giai_doan: str, tep_cau_hinh: str = "cau_hinh.yaml") -> int:
+    """Dieu phoi giai doan duoc truyen tu lenh terminal tai goc kho.
 
     Tham so:
-        giai_doan: ten mot giai doan hoac tat-ca; de trong thi hoi nguoi dung.
+        giai_doan: ten mot giai doan hoac tat-ca.
         tep_cau_hinh: duong dan den tep cau hinh.
 
     Tra ve:
         0 khi hoan tat, 1 khi gap loi xu ly, 2 khi ten giai doan sai.
     """
-    if giai_doan == "":
-        print("Cac lua chon:", ", ".join(CAC_BUOC), "hoac tat-ca.")
-        giai_doan = input("Nhap ten giai doan: ").strip()
-
     if giai_doan == "tat-ca":
         danh_sach = list(CAC_BUOC)
     elif giai_doan in CAC_BUOC:
@@ -184,8 +193,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--giai-doan",
         choices=(*CAC_BUOC, "tat-ca"),
-        default="",
-        help="Chon giai doan. Bo trong de hien menu.",
+        required=True,
+        help="Giai doan can chay; tat-ca chay lan luot bon giai doan.",
     )
     parser.add_argument(
         "--cau-hinh",

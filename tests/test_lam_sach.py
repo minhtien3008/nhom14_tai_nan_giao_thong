@@ -330,6 +330,152 @@ def test_lam_sach_xe_trung_khoa_giu_dong_co_nguoi(
     ]
 
 
+@pytest.mark.parametrize("so_xe", [2, 3])
+def test_lam_sach_xe_trung_giu_moi_ma_duoc_tham_chieu_khi_ghep(
+    du_lieu_cau_hinh, phuong_tien_tho, nguoi_tho, ba_bang_sach, so_xe,
+):
+    """Cac xe giong thuoc tinh van la cac khoa lien ket rieng."""
+    cau_hinh = CauHinh(du_lieu_cau_hinh)
+    xe = phuong_tien_tho.iloc[[0] * so_xe].reset_index(drop=True)
+    ma_xe = [f"xe_{i}" for i in range(so_xe)]
+    xe["crash_unit_id"] = pd.array([f"00{i + 1}" for i in range(so_xe)], dtype="string")
+    xe["vehicle_id"] = pd.array(ma_xe, dtype="string")
+    nguoi = nguoi_tho.copy()
+    # Hai nguoi co the cung tham chieu mot xe; khong duoc nhan dong khi ghep.
+    ma_xe_cua_nguoi = [*ma_xe, ma_xe[0]][:len(nguoi)]
+    nguoi["vehicle_id"] = pd.array(ma_xe_cua_nguoi, dtype="string")
+    bo_xe = BoLamSachPhuongTien(cau_hinh, ma_xe_co_nguoi=set(ma_xe_cua_nguoi))
+    bo_ghep = BoGhepNguon(cau_hinh)
+    va_cham, _, _ = ba_bang_sach
+
+    sach = bo_xe.lam_sach(xe)
+    nguoi_sach = BoLamSachNguoi(cau_hinh).lam_sach(nguoi)
+    ket_qua = bo_ghep.ghep(va_cham, sach, nguoi_sach)
+
+    assert sach["vehicle_id"].tolist() == ma_xe
+    assert sach["vehicle_id"].is_unique
+    assert bo_xe.nhom_trung["duoc_giu"].tolist() == [True] * so_xe
+    assert bo_xe.nhom_trung["ly_do_xu_ly"].tolist() == ["giu_nhom_can_doi_chieu"] * so_xe
+    assert ket_qua.shape == (len(nguoi), 17)
+    assert ket_qua["ma_nguoi"].tolist() == nguoi["person_id"].tolist()
+    assert ket_qua["ma_xe"].tolist() == ma_xe_cua_nguoi
+    assert ket_qua["nam_xe"].tolist() == [2020] * len(nguoi)
+    assert bo_ghep.bang_khong_khop.empty
+
+
+def test_lam_sach_xe_trung_phan_biet_dong_khi_chi_so_lap(
+    du_lieu_cau_hinh, phuong_tien_tho,
+):
+    """Giu ca nhom mau thuan khong co nguoi va chi bo dong trung an toan."""
+    cau_hinh = CauHinh(du_lieu_cau_hinh)
+    xe = phuong_tien_tho.iloc[[0, 1, 2, 2]].copy()
+    xe.index = pd.Index([7, 7, 7, 7], name="dong")
+    xe["crash_unit_id"] = pd.array(["001", "002", "003", "004"], dtype="string")
+    xe["vehicle_id"] = pd.array(["xe_a", "xe_b", "xe_c", "xe_d"], dtype="string")
+    xe["vehicle_year"] = pd.array(["2020", "2020", "2021", "2022"], dtype="string")
+    goc = xe.copy(deep=True)
+    bo = BoLamSachPhuongTien(cau_hinh, ma_xe_co_nguoi={"xe_b"})
+
+    sach = bo.lam_sach(xe)
+    doi_chieu = bo.nhom_trung
+
+    assert sach["vehicle_id"].tolist() == ["xe_b", "xe_c", "xe_d"]
+    pd.testing.assert_index_equal(sach.index, xe.index[1:])
+    pd.testing.assert_frame_equal(xe, goc)
+    assert doi_chieu.columns.tolist() == [*xe.columns, "duoc_giu", "ly_do_xu_ly"]
+    pd.testing.assert_index_equal(doi_chieu.index, xe.index)
+    assert doi_chieu["crash_unit_id"].tolist() == ["001", "002", "003", "004"]
+    assert str(doi_chieu["duoc_giu"].dtype) == "boolean"
+    assert str(doi_chieu["ly_do_xu_ly"].dtype) == "string"
+    assert doi_chieu["duoc_giu"].tolist() == [False, True, True, True]
+    assert doi_chieu["ly_do_xu_ly"].tolist() == [
+        "loai_dong_trung", "giu_dong_dai_dien",
+        "giu_nhom_can_doi_chieu", "giu_nhom_can_doi_chieu",
+    ]
+    assert BoThongKeLamSach(cau_hinh).thong_ke(xe, sach)["ban_ghi_trung"] == 1
+    sach_goc = sach.copy(deep=True)
+    pd.testing.assert_frame_equal(bo.lam_sach(sach), sach_goc)
+    pd.testing.assert_frame_equal(sach, sach_goc)
+    assert bo.nhom_trung["vehicle_id"].tolist() == ["xe_c", "xe_d"]
+
+
+@pytest.mark.parametrize("cung_nhom", [True, False])
+def test_lam_sach_xe_tu_choi_ma_xe_van_trung(du_lieu_cau_hinh, phuong_tien_tho, cung_nhom):
+    xe = phuong_tien_tho.iloc[:2].copy()
+    xe.loc[1, "vehicle_year"] = "2021"
+    if not cung_nhom:
+        xe.loc[1, "unit_no"] = "2"
+    bo = BoLamSachPhuongTien(CauHinh(du_lieu_cau_hinh), ma_xe_co_nguoi={"xe1"})
+
+    with pytest.raises(KhoaTrungError, match="vehicle_id"):
+        bo.lam_sach(xe)
+
+
+@pytest.mark.parametrize("cot_khoa", ["crash_record_id", "unit_no"])
+def test_lam_sach_xe_trung_khoa_nhom_thieu_van_bao_loi(
+    du_lieu_cau_hinh, phuong_tien_tho, cot_khoa,
+):
+    xe = phuong_tien_tho.copy()
+    xe.loc[[0, 1], cot_khoa] = pd.NA
+    bo = BoLamSachPhuongTien(CauHinh(du_lieu_cau_hinh))
+
+    with pytest.raises(KhoaTrungError, match="khoa thieu"):
+        bo.lam_sach(xe)
+
+
+def test_lam_sach_xe_khong_trung_van_co_tieu_de_doi_chieu(
+    du_lieu_cau_hinh, phuong_tien_tho,
+):
+    bo = BoLamSachPhuongTien(CauHinh(du_lieu_cau_hinh))
+    xe = phuong_tien_tho.iloc[[0, 2]].copy()
+
+    bo.lam_sach(xe)
+
+    doi_chieu = bo.nhom_trung
+    assert doi_chieu.empty
+    assert doi_chieu.to_csv(index=False).splitlines() == [
+        ",".join([*xe.columns, "duoc_giu", "ly_do_xu_ly"]),
+    ]
+
+
+@pytest.mark.parametrize("loi_som", [True, False])
+def test_lam_sach_xe_xoa_doi_chieu_cu_neu_lan_sau_gap_loi(
+    du_lieu_cau_hinh, phuong_tien_tho, loi_som,
+):
+    bo = BoLamSachPhuongTien(CauHinh(du_lieu_cau_hinh))
+    bo.lam_sach(phuong_tien_tho)
+    assert len(bo.nhom_trung) == 2
+    if loi_som:
+        xe_loi = phuong_tien_tho.drop(columns="make")
+        loai_loi = ThieuCotError
+    else:
+        xe_loi = phuong_tien_tho.iloc[[0, 2]].assign(vehicle_id="xe1")
+        loai_loi = KhoaTrungError
+
+    with pytest.raises(loai_loi):
+        bo.lam_sach(xe_loi)
+
+    assert bo.nhom_trung.empty
+    assert bo.nhom_trung.columns.tolist() == [*phuong_tien_tho.columns, "duoc_giu", "ly_do_xu_ly"]
+
+
+def test_chon_dong_giu_bao_loi_khi_thieu_cot_khoa(phuong_tien_tho):
+    nhom = phuong_tien_tho.iloc[:2].drop(columns="unit_no")
+
+    with pytest.raises(KhoaTrungError):
+        BoLamSachPhuongTien.chon_dong_giu(nhom, {"xe1"})
+
+
+@pytest.mark.parametrize("don_vi_loi", [pd.NA, "2"], ids=["thieu-khoa", "khac-nhom"])
+def test_chon_dong_giu_bao_loi_khi_khoa_nhom_khong_hop_le(phuong_tien_tho, don_vi_loi):
+    nhom = phuong_tien_tho.iloc[:2].copy()
+    nhom.loc[1, "unit_no"] = don_vi_loi
+    nhom.loc[1, "vehicle_id"] = "xe_khac"
+
+    with pytest.raises(KhoaTrungError):
+        BoLamSachPhuongTien.chon_dong_giu(nhom, {"xe1"})
+
+
 @pytest.mark.parametrize("ten_bang", ["nguoi", "va_cham", "phuong_tien"])
 def test_lam_sach_ham_roi_khong_sua_dau_vao_va_goi_hai_lan_bang_nhau(
     tep_cau_hinh_mac_dinh, request, ten_bang,

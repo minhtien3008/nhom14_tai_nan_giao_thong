@@ -125,7 +125,7 @@ class BoPhanTich:
             raise ThieuCotError("Thieu cot la_ksi de tong hop.")
 
         # 2. Tao cac cot nhom tren ban sao.
-        bang = self.bo_phan_nhom.phan_nhom(df)
+        bang = self.bo_phan_nhom.phan_nhom(df).reset_index(drop=True)
 
         cot_thieu = [cot for cot in theo if cot not in bang.columns]
         if cot_thieu:

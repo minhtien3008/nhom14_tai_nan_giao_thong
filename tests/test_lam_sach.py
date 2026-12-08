@@ -7,7 +7,7 @@ import pytest
 
 from tai_nan_giao_thong import lam_sach, thong_ke_lam_sach
 from tai_nan_giao_thong.cau_hinh import CauHinh
-from tai_nan_giao_thong.lam_sach import BoGhepNguon
+from tai_nan_giao_thong.lam_sach import BoGhepNguon, BoLamSachPhuongTien
 from tai_nan_giao_thong.lop_co_so import (
     BangRongError,
     CotToanGiaTriThieuError,
@@ -193,6 +193,66 @@ def test_thong_ke_lam_sach_thieu_cot(nguoi_tho):
     sach = lam_sach(nguoi_tho)
     with pytest.raises(ThieuCotError, match="age"):
         thong_ke_lam_sach(nguoi_tho.drop(columns="age"), sach)
+
+
+@pytest.mark.parametrize("ma_xe_co_nguoi, ma_dong_giu, duoc_giu", [
+    ("xe_a", "001", [True, False]),
+    ("xe_b", "002", [False, True]),
+])
+def test_lam_sach_xe_trung_khoa_giu_dong_co_nguoi(
+    cau_hinh, phuong_tien_tho, nguoi_tho, ma_xe_co_nguoi, ma_dong_giu, duoc_giu,
+):
+    xe = phuong_tien_tho.iloc[:2].copy()
+    xe["vehicle_id"] = pd.array(["xe_a", "xe_b"], dtype="string")
+    xe["make"] = "TOYOTA"
+    nguoi = nguoi_tho.iloc[:1].copy()
+    nguoi["vehicle_id"] = ma_xe_co_nguoi
+    bo_xe = BoLamSachPhuongTien(cau_hinh, ma_xe_co_nguoi=set(nguoi["vehicle_id"]))
+
+    sach = bo_xe.lam_sach(xe)
+
+    assert sach["vehicle_id"].tolist() == [ma_xe_co_nguoi]
+    assert sach["crash_unit_id"].tolist() == [ma_dong_giu]
+    doi_chieu = bo_xe.nhom_trung
+    assert doi_chieu["crash_unit_id"].tolist() == ["001", "002"]
+    assert doi_chieu["duoc_giu"].tolist() == duoc_giu
+
+
+@pytest.mark.parametrize("so_xe, nam_xe_nguon, ma_xe_cua_nguoi, nam_xe_ghep", [
+    (2, [2020, 2020], ["xe_a", "xe_b", "xe_a"], [2020, 2020, 2020]),
+    (3, [2020, 2021, 2022], ["xe_c", "xe_a", "xe_b"], [2022, 2020, 2021]),
+], ids=["hai-xe-ba-nguoi", "ba-xe-ba-nguoi"])
+def test_lam_sach_xe_trung_giu_moi_ma_duoc_tham_chieu_khi_ghep(
+    cau_hinh, phuong_tien_tho, nguoi_tho, va_cham_tho,
+    so_xe, nam_xe_nguon, ma_xe_cua_nguoi, nam_xe_ghep,
+):
+    # Ca hai xe co thuoc tinh giong nhau van giu hai ma ghep rieng.
+    xe = phuong_tien_tho.iloc[[0] * so_xe].reset_index(drop=True)
+    ma_xe = ["xe_a", "xe_b", "xe_c"][:so_xe]
+    xe["vehicle_id"] = pd.array(ma_xe, dtype="string")
+    xe["crash_unit_id"] = pd.array(["001", "002", "003"][:so_xe], dtype="string")
+    xe["vehicle_year"] = pd.array(nam_xe_nguon, dtype="string")
+    nguoi = nguoi_tho.copy()
+    nguoi["vehicle_id"] = pd.array(ma_xe_cua_nguoi, dtype="string")
+    va_cham = va_cham_tho.iloc[:1].copy()
+    va_cham["crash_record_id"] = "vu1"
+    bo_xe = BoLamSachPhuongTien(cau_hinh, ma_xe_co_nguoi=set(nguoi["vehicle_id"]))
+    bo_ghep = BoGhepNguon(cau_hinh)
+
+    sach = bo_xe.lam_sach(xe)
+    ket_qua = bo_ghep.ghep(lam_sach(va_cham), sach, lam_sach(nguoi))
+
+    assert sach["vehicle_id"].tolist() == ma_xe
+    assert sach["vehicle_id"].is_unique
+    doi_chieu = bo_xe.nhom_trung
+    assert doi_chieu["duoc_giu"].tolist() == [True] * so_xe
+    assert doi_chieu["ly_do_xu_ly"].tolist() == ["giu_nhom_can_doi_chieu"] * so_xe
+    assert ket_qua.shape == (len(nguoi), 17)
+    assert ket_qua["ma_nguoi"].tolist() == nguoi["person_id"].tolist()
+    assert ket_qua["ma_xe"].tolist() == ma_xe_cua_nguoi
+    assert ket_qua["nam_xe"].tolist() == nam_xe_ghep
+    assert ket_qua["loai_xe"].tolist() == ["PASSENGER"] * len(nguoi)
+    assert bo_ghep.bang_khong_khop.empty
 
 
 def test_ghep_kieu_va_thu_tu_17_cot(cau_hinh, ba_bang_sach):

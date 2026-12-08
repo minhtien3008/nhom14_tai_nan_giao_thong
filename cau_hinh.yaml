@@ -82,11 +82,38 @@ lam_sach:
     nam_xe_max: 2025
     tuoi_min: 0
     tuoi_max: 110
+    gio_min: 0
+    gio_max: 23
     boi_so_toc_do: 5
     vi_do_min: 41.6
     vi_do_max: 42.1
     kinh_do_min: -88.0
     kinh_do_max: -87.5
+
+  cot_danh_muc:
+    va_cham:
+      - "lighting_condition"
+      - "weather_condition"
+      - "report_type"
+    phuong_tien:
+      - "unit_type"
+      - "vehicle_type"
+      - "make"
+    nguoi:
+      - "person_type"
+      - "injury_classification"
+      - "sex"
+      - "city"
+
+  tuoi_0_khong_hop_le_voi:
+    - "DRIVER"
+
+  muc_thuong_hop_le:
+    - "NO INDICATION OF INJURY"
+    - "NONINCAPACITATING INJURY"
+    - "REPORTED, NOT EVIDENT"
+    - "INCAPACITATING INJURY"
+    - "FATAL"
 
   # Anh xa da chon tu khao sat trong notebook; cho Huy duyet cheo.
   # ZIP >= 85% chi ho tro duyet ten, khong tu dong nhan dia danh khac.
@@ -193,6 +220,51 @@ lam_sach:
     vehicle_type: "loai_xe"
     vehicle_year: "nam_xe"
 
+  # Danh sach cot lay tu tung bang sach khi ghep (ten goc truoc doi_ten_cot)
+  cot_ghep:
+    nguoi:
+      - "person_id"
+      - "crash_record_id"
+      - "vehicle_id"
+      - "person_type"
+      - "injury_classification"
+      - "la_ksi"
+      - "age"
+      - "sex"
+      - "city"
+    va_cham:
+      - "crash_record_id"
+      - "crash_date"
+      - "crash_hour"
+      - "lighting_condition"
+      - "weather_condition"
+      - "report_type"
+    phuong_tien:
+      - "vehicle_id"
+      - "unit_type"
+      - "vehicle_type"
+      - "vehicle_year"
+
+  # Thu tu va kieu pandas cua 17 cot dau ra truoc khi doi ten
+  kieu_cot_dau_ra:
+    person_id: "string"
+    crash_record_id: "string"
+    vehicle_id: "string"
+    person_type: "category"
+    injury_classification: "category"
+    la_ksi: "boolean"
+    age: "Int64"
+    sex: "category"
+    city: "string"
+    crash_date: "datetime64[ns]"
+    crash_hour: "Int8"
+    lighting_condition: "category"
+    weather_condition: "category"
+    report_type: "category"
+    unit_type: "category"
+    vehicle_type: "category"
+    vehicle_year: "Int64"
+
 # 5. Quy tac phan nhom va tinh chi so KSI 
 phan_tich:
   muc_thuong_ksi: ["FATAL", "INCAPACITATING INJURY"]
@@ -226,6 +298,24 @@ phan_tich:
     - ten: "15+"
       tu: 15
       den: null
+  cot_bat_buoc_phan_nhom:
+    - "loai_nguoi"
+    - "anh_sang"
+    - "loai_xe"
+    - "nam_xe"
+  nhom_nguoi_mac_dinh: "khac"
+  nhom_anh_sang_mac_dinh: "khong_ro"
+  nhom_nguoi_ap_dung_doi_xe: ["tren_o_to"]
+  nhom_so_sanh:
+    di_bo: "di_bo"
+    xe_dap: "xe_dap"
+    tren_o_to: "tren_o_to"
+  anh_sang_so_sanh:
+    ngay: "ngay"
+    dem: "dem"
+  doi_xe_so_sanh:
+    moi: "0-4"
+    cu: "15+"
 
 # 6. Tham so xuat bieu do 
 bieu_do:

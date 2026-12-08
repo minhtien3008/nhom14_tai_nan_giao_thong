@@ -21,14 +21,49 @@ def _cau_hinh_thu(tmp_path: Path) -> CauHinh:
     du_lieu["api"]["kich_thuoc_trang"] = 2
     du_lieu["cot_tai"] = {
         "va_cham": ["crash_record_id", "crash_date", "lighting_condition"],
-        "phuong_tien": ["crash_unit_id", "crash_record_id", "unit_no"],
+        "phuong_tien": [
+            "crash_unit_id",
+            "crash_record_id",
+            "unit_no",
+            "vehicle_id",
+            "vehicle_type",
+        ],
         "nguoi": [
             "person_id",
             "crash_record_id",
+            "vehicle_id",
             "person_type",
             "injury_classification",
             "city",
         ],
+    }
+    du_lieu["lam_sach"]["cot_danh_muc"] = {
+        "va_cham": ["lighting_condition"],
+        "phuong_tien": ["vehicle_type"],
+        "nguoi": ["person_type", "injury_classification", "city"],
+    }
+    du_lieu["lam_sach"]["cot_ghep"] = {
+        "va_cham": ["crash_record_id", "crash_date", "lighting_condition"],
+        "phuong_tien": ["vehicle_id", "vehicle_type"],
+        "nguoi": [
+            "person_id",
+            "crash_record_id",
+            "vehicle_id",
+            "person_type",
+            "injury_classification",
+            "la_ksi",
+            "city",
+        ],
+    }
+    hop_cot = (
+        set(du_lieu["lam_sach"]["cot_ghep"]["va_cham"])
+        | set(du_lieu["lam_sach"]["cot_ghep"]["phuong_tien"])
+        | set(du_lieu["lam_sach"]["cot_ghep"]["nguoi"])
+    )
+    du_lieu["lam_sach"]["kieu_cot_dau_ra"] = {
+        cot: kieu
+        for cot, kieu in du_lieu["lam_sach"]["kieu_cot_dau_ra"].items()
+        if cot in hop_cot
     }
     return CauHinh(du_lieu)
 
@@ -58,9 +93,9 @@ def test_nap_du_lieu_doc_ma_dang_chuoi(tmp_path: Path) -> None:
     thu_muc = tmp_path / "mau_bat_ky"
     thu_muc.mkdir()
     (thu_muc / "trang_001.csv").write_text(
-        "person_id,crash_record_id,person_type,injury_classification,city\n"
-        "00012,00999,DRIVER,FATAL,NA\n"
-        "00013,00999,PEDESTRIAN,FATAL,\n",
+        "person_id,crash_record_id,vehicle_id,person_type,injury_classification,city\n"
+        "00012,00999,01856774,DRIVER,FATAL,NA\n"
+        "00013,00999,,PEDESTRIAN,FATAL,\n",
         encoding="utf-8",
     )
 

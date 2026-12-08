@@ -210,7 +210,7 @@ class BoLamSachVaCham(BoLamSach):
 
 
 class BoLamSachPhuongTien(BoLamSach):
-    """Lam sach nam xe va bo phuong tien trung khoa (crash_record_id, unit_no)."""
+    """Lam sach nam xe va xu ly nhom trung khoa (crash_record_id, unit_no)."""
 
     def __init__(
         self, cau_hinh: "CauHinh", ma_xe_co_nguoi: set[str] | None = None
@@ -226,10 +226,28 @@ class BoLamSachPhuongTien(BoLamSach):
         self.ma_xe_co_nguoi = (
             set(ma_xe_co_nguoi) if ma_xe_co_nguoi is not None else set()
         )
-        self._nhom_trung = pd.DataFrame()
+        self._nhom_trung = pd.DataFrame(columns=cau_hinh["cot_tai"]["phuong_tien"])
+        self._nhom_trung["duoc_giu"] = pd.Series(dtype="boolean")
+        self._nhom_trung["ly_do_xu_ly"] = pd.Series(dtype="string")
+
+    def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lam sach bang xe va cap nhat bang doi chieu cho lan goi hien tai.
+
+        Ngoai le:
+            KhoaTrungError: khi khoa nhom trung khong hop le hoac bang sach
+                con trung vehicle_id. Bang doi chieu rong neu lam sach that bai.
+        """
+
+        bang_sach = None
+        try:
+            bang_sach = super().lam_sach(df)
+            return bang_sach
+        finally:
+            if bang_sach is None:
+                self._nhom_trung = self._nhom_trung.iloc[:0].copy()
 
     def _lam_sach_rieng(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Dat nam xe ngoai mien thanh NA, bo xe trung khoa va luu cac nhom trung."""
+        """Dat nam xe ngoai mien thanh NA va luu quyet dinh xu ly nhom trung."""
 
         df["vehicle_year"] = pd.to_numeric(df["vehicle_year"], errors="coerce")
         nam_xe_hop_le = df["vehicle_year"].between(
@@ -243,35 +261,49 @@ class BoLamSachPhuongTien(BoLamSach):
         df = df.reset_index(drop=True)
         khoa = ["crash_record_id", "unit_no"]
         la_trung = df.duplicated(subset=khoa, keep=False)
-        self._nhom_trung = df.loc[la_trung].copy()
-        self._nhom_trung["duoc_giu"] = pd.Series(
-            pd.NA, index=self._nhom_trung.index, dtype="boolean"
+        cot_nguon = self.cau_hinh["cot_tai"]["phuong_tien"]
+        nhom_trung = df.loc[la_trung, cot_nguon].copy()
+        ly_do_xu_ly = pd.Series(
+            "giu_nhom_can_doi_chieu", index=nhom_trung.index, dtype="string"
         )
 
         dong_giu = pd.Series(True, index=df.index)
         for _, nhom in df.loc[la_trung].groupby(khoa, sort=False, dropna=False):
             dong_duoc_giu = self.chon_dong_giu(nhom, self.ma_xe_co_nguoi)
+            if dong_duoc_giu is None:
+                continue
+
             dong_giu.loc[nhom.index] = False
             dong_giu.loc[dong_duoc_giu.name] = True
-            self._nhom_trung.loc[nhom.index, "duoc_giu"] = False
-            self._nhom_trung.loc[dong_duoc_giu.name, "duoc_giu"] = True
+            ly_do_xu_ly.loc[nhom.index] = "loai_dong_trung"
+            ly_do_xu_ly.loc[dong_duoc_giu.name] = "giu_dong_dai_dien"
+
+        nhom_trung["duoc_giu"] = dong_giu.loc[la_trung].astype("boolean")
+        nhom_trung["ly_do_xu_ly"] = ly_do_xu_ly
+        nhom_trung.index = chi_so_goc[la_trung.to_numpy()]
 
         df.index = chi_so_goc
-        self._nhom_trung.index = chi_so_goc[la_trung.to_numpy()]
-        return df.iloc[dong_giu.to_numpy()]
+        bang_sach = df.iloc[dong_giu.to_numpy()]
+        if bang_sach["vehicle_id"].dropna().duplicated().any():
+            raise KhoaTrungError("Bang phuong tien sau lam sach bi trung vehicle_id")
+
+        self._nhom_trung = nhom_trung
+        return bang_sach
 
     @property
     def nhom_trung(self) -> pd.DataFrame:
-        """Cac dong thuoc nhom xe trung khoa, kem cot cho biet dong nao duoc giu.
+        """Cac dong thuoc nhom xe trung khoa, kem duoc_giu va ly_do_xu_ly.
 
         Tra ve:
-            Bang de chay.py ghi ra `b0_xe_trung_khoa.csv`; rong neu chua lam sach.
+            Bang de chay.py ghi ra `b0_xe_trung_khoa.csv`.
         """
 
         return self._nhom_trung.copy()
 
     @staticmethod
-    def chon_dong_giu(nhom: pd.DataFrame, ma_xe_co_nguoi: set[str]) -> pd.Series:
+    def chon_dong_giu(
+        nhom: pd.DataFrame, ma_xe_co_nguoi: set[str]
+    ) -> pd.Series | None:
         """Chon dong giu lai trong mot nhom xe trung khoa.
 
         Tham so:
@@ -282,19 +314,29 @@ class BoLamSachPhuongTien(BoLamSach):
         Tra ve:
             Uu tien dong co nguoi tham chieu, sau do bo dong rong neu con
             dong co thong tin. Neu cac ung vien chi khac crash_unit_id thi
-            giu dong dau; khong suy ra ma lon hon la ban cap nhat moi hon.
+            giu dong dau. Neu cac ung vien khac ma xe hoac thong tin thi
+            tra ve None de giu ca nhom doi chieu.
 
         Ngoai le:
             BangRongError: khi nhom khong co dong nao.
-            KhoaTrungError: khi khoa nhom bi thieu, khong the chon mot dong
-                ma khong mat ma xe co nguoi tham chieu, hoac cac ung vien
-                con mau thuan.
+            KhoaTrungError: khi thieu khoa hoac cac dong khong cung khoa nhom.
         """
         if nhom.empty:
             raise BangRongError("Nhom xe trung khong co dong nao")
 
-        if nhom[["crash_record_id", "unit_no"]].isna().any().any():
+        khoa = ["crash_record_id", "unit_no"]
+        if not set(khoa).issubset(nhom.columns):
+            raise KhoaTrungError(
+                "Nhom xe trung thieu cot khoa crash_record_id, unit_no"
+            )
+
+        khoa_nhom = nhom[khoa]
+        if khoa_nhom.isna().any().any():
             raise KhoaTrungError("Nhom xe trung co khoa thieu, can duyet truoc khi gop")
+        if len(khoa_nhom.drop_duplicates()) != 1:
+            raise KhoaTrungError(
+                "Cac dong xe trung khong cung khoa crash_record_id, unit_no"
+            )
 
         ung_vien = nhom
         if "vehicle_id" in nhom.columns:
@@ -318,12 +360,7 @@ class BoLamSachPhuongTien(BoLamSach):
         if len(ung_vien.drop_duplicates(subset=cot_so_sanh)) == 1:
             return ung_vien.iloc[0]
 
-        ma_vu = nhom.iloc[0]["crash_record_id"]
-        so_don_vi = nhom.iloc[0]["unit_no"]
-        raise KhoaTrungError(
-            f"Nhom xe trung ({ma_vu}, {so_don_vi}) chua chon duoc dong giu; "
-            "can duyet thong tin va cac ma xe co nguoi tham chieu"
-        )
+        return None
 
 
 class BoLamSachNguoi(BoLamSach):

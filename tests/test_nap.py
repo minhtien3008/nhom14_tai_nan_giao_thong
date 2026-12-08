@@ -1,6 +1,8 @@
 """Kiem thu cho mo-dun nap."""
 
 import copy
+import hashlib
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -217,3 +219,75 @@ def test_tai_du_lieu_tai_tiep_khi_trang_hai_mat_mang(
     offsets_da_goi.clear()
     assert bo_tai.tai_bang("va_cham", nguon="api") == ds
     assert offsets_da_goi == []
+
+
+def test_tai_du_lieu_drive_doi_sha256_hoac_hong_tep_tu_tai_lai_day_du(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Kiem tra SHA-256 Drive: dung bo dem khi khop, xoa va tai lai day du khi doi."""
+    csv_v1 = (
+        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
+        "R1,2024-01-01,DAYLIGHT,X\n"
+    )
+    csv_v2 = (
+        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
+        "R1,2024-01-01,DAYLIGHT,X\n"
+        "R2,2024-02-02,DARKNESS,Y\n"
+    )
+    bam_v1 = hashlib.sha256(csv_v1.encode("utf-8")).hexdigest()
+    bam_v2 = hashlib.sha256(csv_v2.encode("utf-8")).hexdigest()
+
+    noi_dung_drive = csv_v1
+    so_lan_goi = 0
+
+    def gia_lap_get(url, params=None, timeout=None):
+        nonlocal so_lan_goi
+        so_lan_goi += 1
+        return SimpleNamespace(status_code=200, text=noi_dung_drive)
+
+    monkeypatch.setattr(requests, "get", gia_lap_get)
+
+    du_lieu = copy.deepcopy(_cau_hinh_thu(tmp_path)._du_lieu)
+    du_lieu["drive"] = {
+        "ma_tep": {"va_cham": "ID_VC"},
+        "sha256": {"va_cham": bam_v1},
+    }
+
+    # 1. Tai lan dau khop SHA-256 -> luu danh muc; lan sau dung bo dem khong goi mang.
+    bo_tai_1 = BoTaiDuLieu(CauHinh(du_lieu))
+    ds_1 = bo_tai_1.tai_bang("va_cham")
+    assert so_lan_goi == 1
+    assert bo_tai_1.tai_bang("va_cham") == ds_1
+    assert so_lan_goi == 1
+
+    danh_muc_1 = json.loads(
+        (bo_tai_1.thu_muc_tho / "va_cham" / BoTaiDuLieu.TEN_DANH_MUC).read_text(
+            encoding="utf-8"
+        )
+    )
+    assert danh_muc_1["sha256_drive"] == bam_v1
+    assert set(danh_muc_1["sha256_tep"]) == {"trang_001.csv"}
+
+    # 2. Drive cap nhat ban moi (doi sha256) va co tep cu du -> xoa sach va tai lai day du.
+    tep_rac = bo_tai_1.thu_muc_tho / "va_cham" / "trang_002.csv"
+    tep_rac.write_text("crash_record_id\nCU\n", encoding="utf-8")
+    noi_dung_drive = csv_v2
+    du_lieu["drive"]["sha256"]["va_cham"] = bam_v2
+
+    bo_tai_2 = BoTaiDuLieu(CauHinh(du_lieu))
+    ds_2 = bo_tai_2.tai_bang("va_cham")
+    assert so_lan_goi == 2
+    assert not tep_rac.exists()
+    assert len(ds_2[0].read_text(encoding="utf-8").splitlines()) == 3
+
+    # 3. Tep bo dem tren dia bi sua/hong -> lech sha256_tep -> tu tai lai day du.
+    ds_2[0].write_text("crash_record_id,crash_date,lighting_condition\nSAI,1,2\n")
+    bo_tai_2.tai_bang("va_cham")
+    assert so_lan_goi == 3
+    assert "R2,2024-02-02,DARKNESS" in ds_2[0].read_text(encoding="utf-8")
+
+    # 4. Noi dung Drive tra ve khong khop drive.sha256 -> phat LoiNguonDuLieu.
+    noi_dung_drive = csv_v1
+    du_lieu["duong_dan"]["thu_muc_tho"] = str(tmp_path / "raw_lech_bam")
+    with pytest.raises(LoiNguonDuLieu, match="SHA-256"):
+        BoTaiDuLieu(CauHinh(du_lieu)).tai_bang("va_cham")

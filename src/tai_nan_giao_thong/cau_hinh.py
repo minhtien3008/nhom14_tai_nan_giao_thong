@@ -51,6 +51,7 @@ KIEU_DAU_RA_HOP_LE = frozenset(
     {"string", "category", "boolean", "Int64", "Int8", "datetime64[ns]"}
 )
 COT_PHAN_NHOM_BAT_BUOC = frozenset({"loai_nguoi", "anh_sang", "loai_xe", "nam_xe"})
+KY_TU_HEX = frozenset("0123456789abcdefABCDEF")
 
 
 class CauHinh:
@@ -219,6 +220,7 @@ class CauHinh:
         self._kiem_tra_lam_sach()
         self._kiem_tra_phan_tich()
         self._kiem_tra_bieu_do()
+        self._kiem_tra_drive()
 
     def _kiem_tra_api(self) -> None:
         """Kiem tra URL goc, tham so phan trang va ma ba bang trong khoi api."""
@@ -617,6 +619,42 @@ class CauHinh:
             raise LoiCauHinh("Khoa 'bieu_do.dpi' phai la so nguyen >= 150.")
         if "danh_sach" in bieu_do:
             self._lay_ds_chuoi(bieu_do, "danh_sach", "bieu_do.danh_sach")
+
+    def _kiem_tra_drive(self) -> None:
+        """Kiem tra ma_tep va ma bam sha256 (neu co) trong khoi drive."""
+        if "drive" not in self._du_lieu:
+            return
+        drive = self._lay_dict(self._du_lieu, "drive", "drive")
+        khoa_la = sorted(set(drive) - {"ma_tep", "sha256"})
+        if khoa_la:
+            raise LoiCauHinh(
+                f"Khoi 'drive' chua khoa khong hop le: {', '.join(khoa_la)}."
+            )
+
+        if "ma_tep" in drive:
+            ma_tep = self._lay_dict(drive, "ma_tep", "drive.ma_tep")
+            self._kiem_tra_anh_xa_chuoi(ma_tep, "drive.ma_tep")
+            bang_la = sorted(set(ma_tep) - set(BA_BANG))
+            if bang_la:
+                raise LoiCauHinh(
+                    f"Khoa 'drive.ma_tep' chua bang khong hop le: {', '.join(bang_la)}."
+                )
+
+        if "sha256" in drive:
+            sha256 = self._lay_dict(drive, "sha256", "drive.sha256")
+            self._kiem_tra_anh_xa_chuoi(sha256, "drive.sha256")
+            bang_la = sorted(set(sha256) - set(BA_BANG))
+            if bang_la:
+                raise LoiCauHinh(
+                    f"Khoa 'drive.sha256' chua bang khong hop le: {', '.join(bang_la)}."
+                )
+            for bang, ma_bam in sha256.items():
+                ma_sach = ma_bam.strip()
+                if len(ma_sach) != 64 or not all(c in KY_TU_HEX for c in ma_sach):
+                    raise LoiCauHinh(
+                        f"Khoa 'drive.sha256.{bang}' phai la chuoi hex SHA-256 "
+                        "gom 64 ky tu."
+                    )
 
     def __getitem__(self, khoa: str) -> Any:
         """Truy cap gia tri cau hinh theo cu phap cau_hinh[khoa].

@@ -52,7 +52,12 @@ class BieuDo(ABC):
         if not bool(dong["du_nguong"]):
             nhan += "*"
         return float(dong["ty_le_ksi_pct"]), nhan
-
+    @classmethod
+    def _gia_tri_cot_chinh(cls, dong: pd.Series | None) -> tuple[float, str]:
+        ty_le, nhan = cls._gia_tri(dong)
+        if dong is None or not bool(dong["du_nguong"]):
+            return float("nan"), nhan
+        return ty_le, nhan
     @staticmethod
     def _dinh_dang_truc(truc: Axes, tieu_de: str, nhan_y: str) -> None:
         truc.set_title(tieu_de)
@@ -126,7 +131,7 @@ class BieuDoKsiTheoAnhSang(BieuDo):
             for x, (nhom, _, _) in zip(vi_tri, cac_nhom):
                 khoa = (nhom, anh_sang[vai_tro])
                 dong = bang.loc[khoa] if khoa in bang.index else None
-                ty_le, nhan = self._gia_tri(dong)
+                ty_le, nhan = self._gia_tri_cot_chinh(dong)
                 gia_tri.append(ty_le)
                 cac_nhan.append((x, ty_le, nhan))
                 if not pd.isna(ty_le):
@@ -193,7 +198,7 @@ class BieuDoKsiTheoDoiXe(BieuDo):
         gia_tri, nhan = [], []
         for nhom in cac_nhom:
             dong = bang.loc[nhom] if nhom in bang.index else None
-            ty_le, chu = self._gia_tri(dong)
+            ty_le, chu = self._gia_tri_cot_chinh(dong)
             gia_tri.append(ty_le)
             nhan.append(chu)
         truc.bar(range(len(cac_nhom)), gia_tri, color="#2878B5", label="Theo đời xe")

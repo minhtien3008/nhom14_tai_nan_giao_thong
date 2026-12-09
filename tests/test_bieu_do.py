@@ -171,7 +171,7 @@ def test_h1_phan_biet_ty_le_0_va_thieu(cau_hinh_mau: CauHinh) -> None:
         BieuDoKsiTheoAnhSang(cau_hinh_mau).ve(truc, bang)
         assert truc.patches[0].get_height() == 0
         assert pd.isna(truc.patches[1].get_height())
-        assert truc.patches[3].get_height() == 100
+        assert pd.isna(truc.patches[3].get_height())        
         nhan = [text.get_text() for text in truc.texts]
         assert "0/2" in nhan and "1/1*" in nhan
         assert nhan.count("NA") == 4

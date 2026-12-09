@@ -142,6 +142,11 @@ class BoTaiDuLieu:
         )
 
     @staticmethod
+    def _lay_tieu_de_csv(noi_dung: str) -> list[str]:
+        """Trich dong tieu de dau tien cua chuoi CSV."""
+        return [cot.strip() for cot in next(csv.reader(io.StringIO(noi_dung)), [])]
+
+    @staticmethod
     def _dem_dong_du_lieu(noi_dung: str, ten_nguon: str) -> int:
         """Kiem tra noi dung CSV hop le va tra ve so dong du lieu (tru dong tieu de)."""
         mau_dau = noi_dung.lstrip()[:30].lower()
@@ -238,8 +243,10 @@ class BoTaiDuLieu:
                 and du_lieu.get("sha256_drive") != sha256_mong_doi
             ):
                 return None
-            if du_lieu.get("cot_tai") != list(self.cau_hinh["cot_tai"][ten_bang]):
-                return None
+        elif nguon_can == "api" and du_lieu.get("cot_tai") != list(
+            self.cau_hinh["cot_tai"][ten_bang]
+        ):
+            return None
 
         cac_tep = du_lieu.get("cac_tep")
         sha256_tep = du_lieu.get("sha256_tep")
@@ -320,7 +327,7 @@ class BoTaiDuLieu:
         return ma_sach
 
     def _tai_tu_drive(self, ten_bang: str, thu_muc_bang: Path) -> list[Path]:
-        """Tai tep CSV tu Google Drive, doi chieu SHA-256 va chon loc cot_tai."""
+        """Tai thang tep CSV tu Google Drive, doi chieu SHA-256 va luu nguyen ban."""
         ma_tep = self._lay_ma_drive(ten_bang)
         if ma_tep is None:
             raise LoiNguonDuLieu(
@@ -349,35 +356,17 @@ class BoTaiDuLieu:
                 f"(mong doi {sha256_mong_doi}, nhan duoc {sha256_thuc_te})."
             )
 
-        ds_cot_tai = list(self.cau_hinh["cot_tai"][ten_bang])
-        tap_cot = set(ds_cot_tai)
-
-        def kiem_tra_cot(ten_cot: str) -> bool:
-            return ten_cot in tap_cot
-
-        try:
-            bang = pd.read_csv(
-                io.StringIO(noi_dung),
-                dtype=str,
-                usecols=kiem_tra_cot,
-                keep_default_na=False,
-                na_values=[""],
-            )
-        except (pd.errors.EmptyDataError, pd.errors.ParserError) as loi:
-            raise LoiNguonDuLieu(
-                f"Khong doc duoc du lieu CSV tu Google Drive cho bang '{ten_bang}': {loi}"
-            ) from loi
-
-        cot_thieu = tap_cot - set(bang.columns)
+        cot_thieu = set(self.cau_hinh["cot_tai"][ten_bang]) - set(
+            self._lay_tieu_de_csv(noi_dung)
+        )
         if cot_thieu:
             raise ThieuCotError(
                 f"Tep Google Drive cua bang '{ten_bang}' thieu cac cot: "
                 f"{sorted(cot_thieu)}"
             )
 
-        noi_dung_da_loc = bang[ds_cot_tai].to_csv(index=False, lineterminator="\n")
         tep_dich = thu_muc_bang / "trang_001.csv"
-        self._ghi_tep_an_toan(tep_dich, noi_dung_da_loc)
+        self._ghi_tep_an_toan(tep_dich, noi_dung)
         self._ghi_danh_muc(
             thu_muc_bang,
             ten_bang,
@@ -385,13 +374,14 @@ class BoTaiDuLieu:
             [tep_dich],
             ma_tep=ma_tep,
             sha256_drive=sha256_thuc_te,
-            cot_tai=ds_cot_tai,
         )
         return [tep_dich]
 
     def _tai_tu_api(self, ten_bang: str, thu_muc_bang: Path) -> list[Path]:
-        """Tai toan bo du lieu tho cua mot bang qua API Socrata, tai tiep trang thieu."""
+        """Tai cac cot trong cot_tai cua mot bang qua API Socrata ($select)."""
         url = f"{self.url_goc}/{self.ma_bang[ten_bang]}.csv"
+        ds_cot_tai = list(self.cau_hinh["cot_tai"][ten_bang])
+        chuoi_chon_cot = ",".join(ds_cot_tai)
         dieu_kien_nam = (
             f"crash_date >= '{self.nam}-01-01T00:00:00' "
             f"AND crash_date < '{self.nam + 1}-01-01T00:00:00'"
@@ -409,6 +399,11 @@ class BoTaiDuLieu:
                         f"Khong doc duoc tep bo dem '{tep_trang}': {loi}"
                     ) from loi
                 so_dong = self._dem_dong_du_lieu(noi_dung_cu, str(tep_trang))
+                if self._lay_tieu_de_csv(noi_dung_cu) != ds_cot_tai:
+                    raise LoiNguonDuLieu(
+                        f"Tieu de cot cua tep bo dem '{tep_trang}' khong khop "
+                        f"'cot_tai.{ten_bang}'."
+                    )
                 danh_sach_tep.append(tep_trang)
                 if so_dong < self.kich_thuoc_trang:
                     break
@@ -416,6 +411,7 @@ class BoTaiDuLieu:
                 continue
 
             params: dict[str, str | int] = {
+                "$select": chuoi_chon_cot,
                 "$where": dieu_kien_nam,
                 "$order": ":id",
                 "$limit": self.kich_thuoc_trang,
@@ -431,6 +427,13 @@ class BoTaiDuLieu:
                     )
                 break
 
+            cot_thieu = set(ds_cot_tai) - set(self._lay_tieu_de_csv(noi_dung))
+            if cot_thieu:
+                raise ThieuCotError(
+                    f"Du lieu API cua bang '{ten_bang}' thieu cac cot: "
+                    f"{sorted(cot_thieu)}"
+                )
+
             self._ghi_tep_an_toan(tep_trang, noi_dung)
             danh_sach_tep.append(tep_trang)
 
@@ -438,7 +441,13 @@ class BoTaiDuLieu:
                 break
             so_trang += 1
 
-        self._ghi_danh_muc(thu_muc_bang, ten_bang, "api", danh_sach_tep)
+        self._ghi_danh_muc(
+            thu_muc_bang,
+            ten_bang,
+            "api",
+            danh_sach_tep,
+            cot_tai=ds_cot_tai,
+        )
         return danh_sach_tep
 
     def tai_bang(self, ten_bang: str, nguon: str | None = None) -> list[Path]:
@@ -446,8 +455,9 @@ class BoTaiDuLieu:
 
         Tham so:
             ten_bang: ten bang can tai ("va_cham", "phuong_tien", "nguoi").
-            nguon: "drive" (du lieu da loc cot), "api" (toan bo du lieu tho),
-                hoac None (tu dong chon "drive" neu co cau hinh, nguoc lai "api").
+            nguon: "drive" (tai thang tep CSV tu Google Drive), "api" (tai phan
+                trang tu API Socrata voi $select theo cot_tai), hoac None (tu
+                dong chon "drive" neu co cau hinh, nguoc lai "api").
 
         Tra ve:
             Danh sach duong dan cac tep trang CSV cua bang.

@@ -124,16 +124,18 @@ def test_nap_du_lieu_thu_muc_khong_ton_tai(tmp_path: Path) -> None:
 def test_tai_du_lieu_dung_khi_trang_cuoi_thieu(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Dung phan trang khi trang cuoi it hon kich_thuoc_trang va dung lai bo dem."""
+    """Gui $select theo cot_tai khi goi API, dung o trang cuoi va dung lai bo dem."""
     trang_gia = {
         0: "crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\nR2,2024-01-02,DARKNESS\n",
         2: "crash_record_id,crash_date,lighting_condition\nR3,2024-01-03,DAYLIGHT\n",
     }
     so_lan_goi = 0
+    ds_select_da_gui: list[str] = []
 
     def gia_lap_get(url, params=None, timeout=None):
         nonlocal so_lan_goi
         so_lan_goi += 1
+        ds_select_da_gui.append(params["$select"])
         return SimpleNamespace(status_code=200, text=trang_gia[params["$offset"]])
 
     monkeypatch.setattr(requests, "get", gia_lap_get)
@@ -142,6 +144,10 @@ def test_tai_du_lieu_dung_khi_trang_cuoi_thieu(
     ds_tep = bo_tai.tai_bang("va_cham", nguon="api")
     assert [p.name for p in ds_tep] == ["trang_001.csv", "trang_002.csv"]
     assert so_lan_goi == 2
+    assert ds_select_da_gui == [
+        "crash_record_id,crash_date,lighting_condition",
+        "crash_record_id,crash_date,lighting_condition",
+    ]
 
     # Goi lai lan hai dung bo dem, khong tang so_lan_goi.
     assert bo_tai.tai_bang("va_cham", nguon="api") == ds_tep
@@ -149,25 +155,29 @@ def test_tai_du_lieu_dung_khi_trang_cuoi_thieu(
 
 
 def test_tai_du_lieu_tu_drive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tai tu Google Drive khi co ma_tep hop le va chan phan hoi HTML."""
+    """Tai tu Google Drive luu nguyen tep CSV, nap_du_lieu doc dung cot_tai."""
     du_lieu = copy.deepcopy(_cau_hinh_thu(tmp_path)._du_lieu)
     du_lieu["drive"] = {"ma_tep": {"va_cham": "ID_VC"}}
+    noi_dung_goc = (
+        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
+        "R1,2024-01-01,DAYLIGHT,BO_DI\n"
+    )
 
     monkeypatch.setattr(
         requests,
         "get",
         lambda url, params=None, timeout=None: SimpleNamespace(
             status_code=200,
-            text=(
-                "crash_record_id,crash_date,lighting_condition,cot_thua\n"
-                "R1,2024-01-01,DAYLIGHT,BO_DI\n"
-            ),
+            text=noi_dung_goc,
         ),
     )
-    ds = BoTaiDuLieu(CauHinh(du_lieu)).tai_bang("va_cham")
+    ch = CauHinh(du_lieu)
+    ds = BoTaiDuLieu(ch).tai_bang("va_cham")
     assert len(ds) == 1 and ds[0].name == "trang_001.csv"
-    tieu_de = ds[0].read_text(encoding="utf-8").splitlines()[0]
-    assert tieu_de == "crash_record_id,crash_date,lighting_condition"
+    assert ds[0].read_text(encoding="utf-8") == noi_dung_goc
+
+    df = nap_du_lieu(ds[0].parent, ch)
+    assert list(df.columns) == ["crash_record_id", "crash_date", "lighting_condition"]
 
     du_lieu["duong_dan"]["thu_muc_tho"] = str(tmp_path / "raw_loi")
     monkeypatch.setattr(

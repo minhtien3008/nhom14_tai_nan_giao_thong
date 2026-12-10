@@ -17,7 +17,7 @@ from src.tai_nan_giao_thong.lam_sach import (
     BoThongKeLamSach,
 )
 from src.tai_nan_giao_thong.lop_co_so import LoiDoAn, ThieuCotError
-from src.tai_nan_giao_thong.nap import nap_du_lieu
+from src.tai_nan_giao_thong.nap import BoTaiDuLieu,nap_du_lieu
 
 TEP_NHAT_KY_MAC_DINH = Path("ket_qua") / "nhat_ky.log"
 
@@ -46,8 +46,12 @@ def _nap(cau_hinh: CauHinh) -> None:
     tep_nhat_ky = Path(duong_dan["tep_nhat_ky"])
 
     thu_muc_tam.mkdir(parents=True, exist_ok=True)
+    bo_tai = BoTaiDuLieu(cau_hinh)
     for ten in BA_BANG:
-        bang = nap_du_lieu(thu_muc_tho / ten, cau_hinh=cau_hinh)
+        thu_muc_bang = thu_muc_tho / ten
+        if not thu_muc_bang.is_dir() or not any(thu_muc_bang.glob("*.csv")):
+            bo_tai.tai_bang(ten)
+        bang = nap_du_lieu(thu_muc_bang, cau_hinh=cau_hinh)
         bang.to_pickle(thu_muc_tam / f"{ten}_tho.pkl")
         _ghi_nhat_ky(
             tep_nhat_ky,
@@ -97,10 +101,18 @@ def _lam_sach(cau_hinh: CauHinh) -> None:
         bang_sach["va_cham"], bang_sach["phuong_tien"], bang_sach["nguoi"]
     )
 
+    thong_ke_tong = {
+        "gia_tri_thieu": 0,
+        "ban_ghi_trung": 0,
+        "kieu_sai": 0,
+        "danh_muc_chuan_hoa": 0,
+    }
     bo_thong_ke = BoThongKeLamSach(cau_hinh)
     for ten, sau in bang_sach.items():
         truoc = bang_tho[ten]
         thong_ke = bo_thong_ke.thong_ke(truoc, sau)
+        for khoa in thong_ke_tong:
+            thong_ke_tong[khoa] += int(thong_ke[khoa])
         _ghi_nhat_ky(
             tep_nhat_ky,
             f"Thong ke lam sach {ten}: vao={len(truoc)}, ra={len(sau)}, "
@@ -119,6 +131,12 @@ def _lam_sach(cau_hinh: CauHinh) -> None:
         thu_muc_bang / "b0_dong_khong_khop.csv", index=False
     )
     thu_muc_sach.mkdir(parents=True, exist_ok=True)
+
+    nguoi_ghep.attrs["thong_tin_lam_sach"] = {
+        "so_dong_tho": len(bang_tho["nguoi"]),
+        "so_dong_sach": len(nguoi_ghep),
+        "thong_ke_lam_sach": thong_ke_tong,
+    }
     nguoi_ghep.to_pickle(thu_muc_sach / "nguoi_ghep.pkl")
 
 

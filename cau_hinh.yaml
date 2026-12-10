@@ -3,7 +3,11 @@ nhom: "14"
 thanh_vien: ["24280035", "24280108", "24280014", "24280075"]
 seed: 20262
 nam: 2024
-
+cau_hoi: >-
+  Năm 2024 ở Chicago, tỷ lệ KSI chênh bao nhiêu điểm phần trăm
+  giữa ban đêm và ban ngày theo nhóm người? Riêng người trên
+  xe con, xe từ 15 năm tuổi trở lên có tỷ lệ KSI gấp bao nhiêu
+  lần xe dưới 5 năm tuổi?
 # 1. Duong dan tuong doi tinh tu thu muc goc du an
 duong_dan:
   thu_muc_tho: "data/raw/chicago"

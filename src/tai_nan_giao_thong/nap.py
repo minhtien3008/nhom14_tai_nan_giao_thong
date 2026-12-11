@@ -108,7 +108,41 @@ class BoTaiDuLieu:
     @property
     def da_co_du_lieu(self) -> bool:
         """Kiem tra ca ba bang da tai du, dung cau hinh va khop ma bam SHA-256."""
-        return all(self._lay_bo_dem_hop_le(bang) is not None for bang in BA_BANG)
+        return all(self.kiem_tra_bo_dem(bang) is not None for bang in BA_BANG)
+
+    def kiem_tra_bo_dem(
+        self, ten_bang: str, nguon: str | None = None
+    ) -> list[Path] | None:
+        """Kiem tra bo dem cua mot bang va tra ve danh sach tep CSV neu con hop le.
+
+        Day la cua vao chung cho da_co_du_lieu, tai_bang va chay.py, de moi noi
+        deu dung cung mot quy tac. Khong goi mang, khong ghi, khong xoa tep.
+
+        Tham so:
+            ten_bang: ten bang ("va_cham", "phuong_tien", "nguoi").
+            nguon: "drive" hoac "api" de ep dung nguon do; None de chap nhan
+                nguon tu dong (bo dem API van hop le neu SHA-256 tung tep khop
+                'drive.sha256' trong cau hinh).
+
+        Tra ve:
+            Danh sach duong dan tep CSV neu bo dem hop le, nguoc lai None.
+
+        Ngoai le:
+            LoiNguonDuLieu: khi ten bang hoac nguon khong hop le.
+        """
+        self._kiem_tra_ten_bang_va_nguon(ten_bang, nguon)
+        return self._lay_bo_dem_hop_le(ten_bang, nguon=nguon)
+
+    def _kiem_tra_ten_bang_va_nguon(self, ten_bang: str, nguon: str | None) -> None:
+        """Bao LoiNguonDuLieu khi ten bang hoac nguon khong hop le."""
+        if ten_bang not in self.ma_bang:
+            raise LoiNguonDuLieu(
+                f"Ten bang khong hop le: '{ten_bang}' (chi nhan {BA_BANG})."
+            )
+        if nguon is not None and nguon not in {"drive", "api"}:
+            raise LoiNguonDuLieu(
+                f"Nguon tai khong hop le: '{nguon}' (chi nhan 'drive' hoac 'api')."
+            )
 
     def _goi_api(self, url: str, params: dict[str, str | int]) -> str:
         """Goi GET co thu lai khi gap loi mang hoac loi tam thoi 429/5xx.
@@ -197,19 +231,29 @@ class BoTaiDuLieu:
         return bo_bam.hexdigest()
 
     @classmethod
-    def _xoa_bo_dem_cu(cls, thu_muc_bang: Path) -> None:
-        """Xoa danh muc _hoan_tat.json va cac tep CSV/tam cu de tai lai day du."""
-        if not thu_muc_bang.is_dir():
-            return
+    def _thay_thu_muc_bang(
+        cls, thu_muc_tam: Path, thu_muc_bang: Path, ds_tep_tam: list[Path]
+    ) -> list[Path]:
+        """Chuyen cac tep da tai du tu thu muc tam sang thu muc bang that."""
+        ten_moi = {tep.name for tep in ds_tep_tam}
         try:
+            thu_muc_bang.mkdir(parents=True, exist_ok=True)
+            # Xoa danh muc cu truoc: neu dang chuyen ma loi thi bo dem bi coi la
+            # chua hoan tat va lan sau se tai lai day du.
             (thu_muc_bang / cls.TEN_DANH_MUC).unlink(missing_ok=True)
             for tep in thu_muc_bang.iterdir():
                 if tep.is_file() and tep.suffix in {".csv", ".part"}:
-                    tep.unlink()
+                    if tep.name not in ten_moi:
+                        tep.unlink()
+            for tep in ds_tep_tam:
+                tep.replace(thu_muc_bang / tep.name)
+            (thu_muc_tam / cls.TEN_DANH_MUC).replace(thu_muc_bang / cls.TEN_DANH_MUC)
+            thu_muc_tam.rmdir()
         except OSError as loi:
             raise LoiNguonDuLieu(
-                f"Khong xoa duoc bo dem cu trong '{thu_muc_bang}': {loi}"
+                f"Khong chuyen duoc du lieu vao '{thu_muc_bang}': {loi}"
             ) from loi
+        return [thu_muc_bang / ten for ten in sorted(ten_moi)]
 
     def _nguon_mac_dinh(self, ten_bang: str) -> str:
         """Xac dinh nguon tai mac dinh ('drive' neu co ma_tep, nguoc lai 'api')."""
@@ -460,7 +504,8 @@ class BoTaiDuLieu:
                 if self._lay_tieu_de_csv(noi_dung_cu) != ds_cot_tai:
                     raise LoiNguonDuLieu(
                         f"Tieu de cot cua tep bo dem '{tep_trang}' khong khop "
-                        f"'cot_tai.{ten_bang}'."
+                        f"'cot_tai.{ten_bang}'. Hay xoa thu muc '{thu_muc_bang}' "
+                        "roi chay lai."
                     )
                 danh_sach_tep.append(tep_trang)
                 if so_dong < self.kich_thuoc_trang:
@@ -523,35 +568,30 @@ class BoTaiDuLieu:
         Ngoai le:
             LoiNguonDuLieu: khi ten bang/nguon khong hop le hoac loi tai du lieu.
         """
-        if ten_bang not in self.ma_bang:
-            raise LoiNguonDuLieu(
-                f"Ten bang khong hop le: '{ten_bang}' (chi nhan {BA_BANG})."
-            )
+        self._kiem_tra_ten_bang_va_nguon(ten_bang, nguon)
 
-        nguon_tai = nguon if nguon is not None else self._nguon_mac_dinh(ten_bang)
-        if nguon_tai not in {"drive", "api"}:
-            raise LoiNguonDuLieu(
-                f"Nguon tai khong hop le: '{nguon_tai}' (chi nhan 'drive' hoac 'api')."
-            )
-
-        co_san = self._lay_bo_dem_hop_le(ten_bang, nguon=nguon_tai)
+        # Truyen nguyen 'nguon' (co the None) de dung cung quy tac voi da_co_du_lieu.
+        co_san = self.kiem_tra_bo_dem(ten_bang, nguon=nguon)
         if co_san is not None:
             return co_san
 
+        nguon_tai = nguon if nguon is not None else self._nguon_mac_dinh(ten_bang)
         thu_muc_bang = self.thu_muc_tho / ten_bang
-        if (thu_muc_bang / self.TEN_DANH_MUC).is_file():
-            self._xoa_bo_dem_cu(thu_muc_bang)
-
+        # Tai vao thu muc tam; chi khi tai du moi doi cho thu muc that, nen loi
+        # mang giua chung khong xoa CSV dang co trong data/raw.
+        thu_muc_tam = self.thu_muc_tho / f"{ten_bang}.dang_tai"
         try:
-            thu_muc_bang.mkdir(parents=True, exist_ok=True)
+            thu_muc_tam.mkdir(parents=True, exist_ok=True)
         except OSError as loi:
             raise LoiNguonDuLieu(
-                f"Khong tao duoc thu muc '{thu_muc_bang}': {loi}"
+                f"Khong tao duoc thu muc '{thu_muc_tam}': {loi}"
             ) from loi
 
         if nguon_tai == "drive":
-            return self._tai_tu_drive(ten_bang, thu_muc_bang)
-        return self._tai_tu_api(ten_bang, thu_muc_bang)
+            ds_tep_tam = self._tai_tu_drive(ten_bang, thu_muc_tam)
+        else:
+            ds_tep_tam = self._tai_tu_api(ten_bang, thu_muc_tam)
+        return self._thay_thu_muc_bang(thu_muc_tam, thu_muc_bang, ds_tep_tam)
 
     def tai_tat_ca(self, nguon: str | None = None) -> dict[str, list[Path]]:
         """Tai ca ba bang tai nan giao thong va tra ve duong dan theo ten bang."""

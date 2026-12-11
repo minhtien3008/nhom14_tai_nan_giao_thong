@@ -1,0 +1,122 @@
+{
+    "so_dong_tho": {
+        "va_cham": 22,
+        "phuong_tien": 33,
+        "nguoi": 24
+    },
+    "so_dong_sach": {
+        "va_cham": 22,
+        "phuong_tien": 32,
+        "nguoi": 24
+    },
+    "thong_ke_lam_sach": {
+        "va_cham": {
+            "gia_tri_thieu": 3,
+            "ban_ghi_trung": 0,
+            "kieu_sai": 3,
+            "danh_muc_chuan_hoa": 0
+        },
+        "phuong_tien": {
+            "gia_tri_thieu": 43,
+            "ban_ghi_trung": 1,
+            "kieu_sai": 1,
+            "danh_muc_chuan_hoa": 0
+        },
+        "nguoi": {
+            "gia_tri_thieu": 33,
+            "ban_ghi_trung": 0,
+            "kieu_sai": 1,
+            "danh_muc_chuan_hoa": 1
+        }
+    },
+    "so_dong_sau_ghep": 24,
+    "so_dong_khong_khop": {
+        "khong_co_ma_xe": 8
+    },
+    "ksi_theo_nhom_anh_sang": [
+        {
+            "nhom_nguoi": "di_bo",
+            "nhom_anh_sang": "ngay",
+            "so_nguoi": 2,
+            "so_ksi": 1
+        },
+        {
+            "nhom_nguoi": "di_bo",
+            "nhom_anh_sang": "dem",
+            "so_nguoi": 2,
+            "so_ksi": 1
+        },
+        {
+            "nhom_nguoi": "xe_dap",
+            "nhom_anh_sang": "ngay",
+            "so_nguoi": 2,
+            "so_ksi": 1
+        },
+        {
+            "nhom_nguoi": "xe_dap",
+            "nhom_anh_sang": "dem",
+            "so_nguoi": 2,
+            "so_ksi": 1
+        },
+        {
+            "nhom_nguoi": "tren_o_to",
+            "nhom_anh_sang": "ngay",
+            "so_nguoi": 9,
+            "so_ksi": 1
+        },
+        {
+            "nhom_nguoi": "tren_o_to",
+            "nhom_anh_sang": "dem",
+            "so_nguoi": 5,
+            "so_ksi": 1
+        },
+        {
+            "nhom_nguoi": "tren_o_to",
+            "nhom_anh_sang": "khong_ro",
+            "so_nguoi": 1,
+            "so_ksi": 0
+        }
+    ],
+    "ksi_theo_doi_xe": [
+        {
+            "nhom_doi_xe": "0-4",
+            "so_nguoi": 3,
+            "so_ksi": 1
+        },
+        {
+            "nhom_doi_xe": "5-9",
+            "so_nguoi": 2,
+            "so_ksi": 0
+        },
+        {
+            "nhom_doi_xe": "10-14",
+            "so_nguoi": 1,
+            "so_ksi": 0
+        },
+        {
+            "nhom_doi_xe": "15+",
+            "so_nguoi": 4,
+            "so_ksi": 1
+        },
+        {
+            "nhom_doi_xe": null,
+            "so_nguoi": 13,
+            "so_ksi": 4
+        }
+    ],
+    "ket_qua": {
+        "ty_le_ksi_di_bo_ngay_pct": "khong_du_du_lieu",
+        "ty_le_ksi_di_bo_dem_pct": "khong_du_du_lieu",
+        "ty_le_ksi_xe_dap_ngay_pct": "khong_du_du_lieu",
+        "ty_le_ksi_xe_dap_dem_pct": "khong_du_du_lieu",
+        "ty_le_ksi_tren_o_to_ngay_pct": "khong_du_du_lieu",
+        "ty_le_ksi_tren_o_to_dem_pct": "khong_du_du_lieu",
+        "chenh_lech_di_bo_dem_ngay_diem_pct": "khong_du_du_lieu",
+        "ty_le_ksi_xe_duoi_5_nam_pct": "khong_du_du_lieu",
+        "ty_le_ksi_xe_15_nam_tro_len_pct": "khong_du_du_lieu",
+        "ty_so_xe_cu_so_voi_xe_moi": "khong_du_du_lieu",
+        "so_nguoi_loai_vi_anh_sang_khong_ro": 1,
+        "so_nguoi_thieu_nam_xe": 1,
+        "so_nguoi_thieu_muc_thuong": 1
+    }
+}

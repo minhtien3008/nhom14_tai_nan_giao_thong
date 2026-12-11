@@ -369,3 +369,34 @@ def test_cot_bat_buoc_phan_nhom_thieu_tung_cot_phat_loi_cau_hinh(
         match=rf"phan_tich\.cot_bat_buoc_phan_nhom.*{cot_thieu}",
     ):
         CauHinh(du_lieu_thieu)
+
+
+@pytest.mark.parametrize(
+    ("sua_du_lieu", "mau_loi"),
+    [
+        (
+            lambda d: d["drive"].update(khoa_la={"va_cham": "x"}),
+            r"Khoi 'drive' chua khoa khong hop le",
+        ),
+        (
+            lambda d: d["drive"]["sha256"].update(bang_la="a" * 64),
+            r"drive\.sha256.*bang_la",
+        ),
+        (
+            lambda d: d["drive"]["sha256"].update(va_cham="12345"),
+            r"drive\.sha256\.va_cham.*64 ky tu",
+        ),
+        (
+            lambda d: d["drive"]["sha256"].update(va_cham="g" * 64),
+            r"drive\.sha256\.va_cham.*64 ky tu",
+        ),
+    ],
+)
+def test_drive_sha256_khong_hop_le_phat_loi_cau_hinh(
+    sua_du_lieu: Any, mau_loi: str
+) -> None:
+    """Khoi drive.sha256 phai dung ten bang va la chuoi hex 64 ky tu."""
+    du_lieu = tao_du_lieu_hop_le()
+    sua_du_lieu(du_lieu)
+    with pytest.raises(LoiCauHinh, match=mau_loi):
+        CauHinh(du_lieu)

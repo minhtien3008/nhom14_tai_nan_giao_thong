@@ -9,8 +9,21 @@ import yaml
 
 from tai_nan_giao_thong import cau_hinh as mo_dun_cau_hinh
 from tai_nan_giao_thong.cau_hinh import CauHinh
+from tai_nan_giao_thong.lam_sach import (
+    BoGhepNguon,
+    BoLamSachNguoi,
+    BoLamSachPhuongTien,
+    BoLamSachVaCham,
+    BoThongKeLamSach,
+)
 from tai_nan_giao_thong.lop_co_so import BangRongError, LoiDoAn, ThieuCotError
-from tai_nan_giao_thong.phan_tich import BoPhanNhom, tong_hop, tra_loi_cau_hoi
+from tai_nan_giao_thong.nap import nap_du_lieu
+from tai_nan_giao_thong.phan_tich import (
+    BoPhanNhom,
+    BoPhanTich,
+    tong_hop,
+    tra_loi_cau_hoi,
+)
 
 
 def _tao_bang(cac_dong: list[tuple]) -> pd.DataFrame:
@@ -89,28 +102,42 @@ def test_phan_nhom_xe_doi_nam_ke_tiep(cau_hinh_mau: CauHinh) -> None:
 def test_phan_nhom_anh_xa(cau_hinh_mau: CauHinh) -> None:
     """Anh xa dung nhom nguoi, anh sang va pham vi doi xe."""
     nam = cau_hinh_mau["nam"]
-    bang = _tao_bang([
-        ("PEDESTRIAN", "DAYLIGHT", "PASSENGER", nam - 4, True),
-        ("BICYCLE", "DARKNESS", "PASSENGER", nam - 15, False),
-        ("DRIVER", "DARKNESS, LIGHTED ROAD", "PASSENGER", nam - 4, True),
-        ("PASSENGER", "DAWN", "PICKUP", nam - 15, False),
-        ("NON-MOTOR VEHICLE", "DUSK", None, None, False),
-        ("DRIVER", None, "BUS", nam - 15, True),
-        (None, "NHAN_CHUA_KHAI_BAO", "PASSENGER", nam - 4, None),
-        ("DRIVER", "DAYLIGHT", None, nam - 4, False),
-    ])
+    bang = _tao_bang(
+        [
+            ("PEDESTRIAN", "DAYLIGHT", "PASSENGER", nam - 4, True),
+            ("BICYCLE", "DARKNESS", "PASSENGER", nam - 15, False),
+            ("DRIVER", "DARKNESS, LIGHTED ROAD", "PASSENGER", nam - 4, True),
+            ("PASSENGER", "DAWN", "PICKUP", nam - 15, False),
+            ("NON-MOTOR VEHICLE", "DUSK", None, None, False),
+            ("DRIVER", None, "BUS", nam - 15, True),
+            (None, "NHAN_CHUA_KHAI_BAO", "PASSENGER", nam - 4, None),
+            ("DRIVER", "DAYLIGHT", None, nam - 4, False),
+        ]
+    )
     bang.index = [10, 20, 30, 40, 50, 60, 70, 80]
     truoc = bang.copy(deep=True)
 
     ket_qua = BoPhanNhom(cau_hinh_mau).phan_nhom(bang)
 
     assert ket_qua["nhom_nguoi"].tolist() == [
-        "di_bo", "xe_dap", "tren_o_to", "tren_o_to",
-        "khac", "tren_o_to", "khac", "tren_o_to",
+        "di_bo",
+        "xe_dap",
+        "tren_o_to",
+        "tren_o_to",
+        "khac",
+        "tren_o_to",
+        "khac",
+        "tren_o_to",
     ]
     assert ket_qua["nhom_anh_sang"].tolist() == [
-        "ngay", "dem", "dem", "chang_vang",
-        "chang_vang", "khong_ro", "khong_ro", "ngay",
+        "ngay",
+        "dem",
+        "dem",
+        "chang_vang",
+        "chang_vang",
+        "khong_ro",
+        "khong_ro",
+        "ngay",
     ]
     assert ket_qua.loc[30, "nhom_doi_xe"] == "0-4"
     assert ket_qua.loc[40, "nhom_doi_xe"] == "15+"
@@ -122,11 +149,13 @@ def test_phan_nhom_anh_xa(cau_hinh_mau: CauHinh) -> None:
 
 def test_phan_nhom_nam_xe_toan_thieu(cau_hinh_mau: CauHinh) -> None:
     """Giu nguoi va cac nhom khac khi toan bo nam xe bi thieu."""
-    bang = _tao_bang([
-        ("DRIVER", "DAYLIGHT", "PASSENGER", None, True),
-        ("PASSENGER", "DARKNESS", "PICKUP", None, False),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, None),
-    ])
+    bang = _tao_bang(
+        [
+            ("DRIVER", "DAYLIGHT", "PASSENGER", None, True),
+            ("PASSENGER", "DARKNESS", "PICKUP", None, False),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, None),
+        ]
+    )
     truoc = bang.copy(deep=True)
 
     ket_qua = BoPhanNhom(cau_hinh_mau).phan_nhom(bang)
@@ -143,16 +172,18 @@ def test_phan_nhom_nam_xe_toan_thieu(cau_hinh_mau: CauHinh) -> None:
 def bang_tong_hop(cau_hinh_mau: CauHinh) -> pd.DataFrame:
     """Tao cac nhom nho co ca KSI, khong KSI va thieu muc thuong."""
     nam = cau_hinh_mau["nam"]
-    return _tao_bang([
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, False),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, None),
-        ("PEDESTRIAN", "DARKNESS", None, None, False),
-        ("PEDESTRIAN", "DARKNESS", None, None, None),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
-        ("BICYCLE", None, None, None, None),
-    ])
+    return _tao_bang(
+        [
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, False),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, None),
+            ("PEDESTRIAN", "DARKNESS", None, None, False),
+            ("PEDESTRIAN", "DARKNESS", None, None, None),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
+            ("BICYCLE", None, None, None, None),
+        ]
+    )
 
 
 def test_tong_hop_theo_nhom_va_anh_sang(bang_tong_hop: pd.DataFrame) -> None:
@@ -161,20 +192,28 @@ def test_tong_hop_theo_nhom_va_anh_sang(bang_tong_hop: pd.DataFrame) -> None:
     ket_qua = tong_hop(bang_tong_hop, ["nhom_nguoi", "nhom_anh_sang"])
 
     assert ket_qua.columns.tolist() == [
-        "nhom_nguoi", "nhom_anh_sang", "so_nguoi",
-        "so_ksi", "ty_le_ksi_pct", "du_nguong",
+        "nhom_nguoi",
+        "nhom_anh_sang",
+        "so_nguoi",
+        "so_ksi",
+        "ty_le_ksi_pct",
+        "du_nguong",
     ]
     # Sap xep de so sanh tung cot, khong phu thuoc thu tu dong tra ve.
     ket_qua = ket_qua.sort_values(["nhom_nguoi", "nhom_anh_sang"], ignore_index=True)
     assert ket_qua[["nhom_nguoi", "nhom_anh_sang"]].values.tolist() == [
-        ["di_bo", "dem"], ["di_bo", "ngay"],
-        ["tren_o_to", "ngay"], ["xe_dap", "khong_ro"],
+        ["di_bo", "dem"],
+        ["di_bo", "ngay"],
+        ["tren_o_to", "ngay"],
+        ["xe_dap", "khong_ro"],
     ]
     assert ket_qua["so_nguoi"].tolist() == [1, 2, 2, 0]
     assert ket_qua["so_ksi"].tolist() == [0, 1, 2, 0]
     # Nhom dem co 2 dong nhung chi 1 nguoi biet muc thuong, nen chua du nguong 2.
     assert ket_qua["du_nguong"].tolist() == [False, True, True, False]
-    assert ket_qua["ty_le_ksi_pct"].iloc[:3].tolist() == pytest.approx([0.0, 50.0, 100.0])
+    assert ket_qua["ty_le_ksi_pct"].iloc[:3].tolist() == pytest.approx(
+        [0.0, 50.0, 100.0]
+    )
     assert pd.isna(ket_qua["ty_le_ksi_pct"].iloc[3])
     pd.testing.assert_frame_equal(bang_tong_hop, truoc)
 
@@ -251,24 +290,26 @@ def test_tong_hop_theo_khong_hop_le(
 def bang_tra_loi(cau_hinh_mau: CauHinh) -> pd.DataFrame:
     """Tao du lieu nho de doi chieu cac chi so tra loi cau hoi."""
     nam = cau_hinh_mau["nam"]
-    return _tao_bang([
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, False),
-        ("PEDESTRIAN", "DARKNESS", None, None, True),
-        ("PEDESTRIAN", "DARKNESS", None, None, True),
-        ("BICYCLE", "DAYLIGHT", None, None, True),
-        ("BICYCLE", "DAYLIGHT", None, None, True),
-        ("BICYCLE", "DARKNESS", None, None, False),
-        ("BICYCLE", "DARKNESS", None, None, False),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, False),
-        ("PASSENGER", "DARKNESS", "PICKUP", nam - 15, True),
-        ("PASSENGER", "DARKNESS", "PICKUP", nam - 15, True),
-        ("DRIVER", None, "PASSENGER", None, None),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, None),
-        ("DRIVER", "DAYLIGHT", "BUS", None, None),
-        ("DRIVER", "DUSK", "PASSENGER", None, None),
-    ])
+    return _tao_bang(
+        [
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, False),
+            ("PEDESTRIAN", "DARKNESS", None, None, True),
+            ("PEDESTRIAN", "DARKNESS", None, None, True),
+            ("BICYCLE", "DAYLIGHT", None, None, True),
+            ("BICYCLE", "DAYLIGHT", None, None, True),
+            ("BICYCLE", "DARKNESS", None, None, False),
+            ("BICYCLE", "DARKNESS", None, None, False),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, False),
+            ("PASSENGER", "DARKNESS", "PICKUP", nam - 15, True),
+            ("PASSENGER", "DARKNESS", "PICKUP", nam - 15, True),
+            ("DRIVER", None, "PASSENGER", None, None),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, None),
+            ("DRIVER", "DAYLIGHT", "BUS", None, None),
+            ("DRIVER", "DUSK", "PASSENGER", None, None),
+        ]
+    )
 
 
 def test_tra_loi_cau_hoi_khop_dap_so(bang_tra_loi: pd.DataFrame) -> None:
@@ -300,15 +341,16 @@ def test_tra_loi_cau_hoi_khop_dap_so(bang_tra_loi: pd.DataFrame) -> None:
 
 def test_tra_loi_cau_hoi_duoi_nguong(cau_hinh_mau: CauHinh) -> None:
     """Hai dong nhung chi mot nguoi biet muc thuong van duoi nguong."""
-    bang = _tao_bang([
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, None),
-    ])
+    bang = _tao_bang(
+        [
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, None),
+        ]
+    )
     ket_qua = tra_loi_cau_hoi(bang)
 
     cac_chi_so = [
-        gia_tri for khoa, gia_tri in ket_qua.items()
-        if not khoa.startswith("so_nguoi_")
+        gia_tri for khoa, gia_tri in ket_qua.items() if not khoa.startswith("so_nguoi_")
     ]
     assert len(cac_chi_so) == 10
     assert all(gia_tri == "khong_du_du_lieu" for gia_tri in cac_chi_so)
@@ -352,9 +394,7 @@ def test_tra_loi_cau_hoi_ty_le_xe_moi_bang_0(
 
 def test_tra_loi_cau_hoi_muc_thuong_toan_thieu(bang_tra_loi: pd.DataFrame) -> None:
     """Thieu toan bo muc thuong thi bao so thieu va khong tra NaN."""
-    bang_tra_loi["la_ksi"] = pd.Series(
-        pd.NA, index=bang_tra_loi.index, dtype="boolean"
-    )
+    bang_tra_loi["la_ksi"] = pd.Series(pd.NA, index=bang_tra_loi.index, dtype="boolean")
 
     ket_qua = tra_loi_cau_hoi(bang_tra_loi)
 
@@ -370,12 +410,14 @@ def test_tra_loi_cau_hoi_muc_thuong_toan_thieu(bang_tra_loi: pd.DataFrame) -> No
 def test_tra_loi_cau_hoi_doi_xe_dung_moi_anh_sang(cau_hinh_mau: CauHinh) -> None:
     """So sanh doi xe van dung nguoi co anh sang khong ro hoac chang vang."""
     nam = cau_hinh_mau["nam"]
-    bang = _tao_bang([
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
-        ("DRIVER", None, "PASSENGER", nam - 4, False),
-        ("PASSENGER", "DUSK", "PICKUP", nam - 15, True),
-        ("PASSENGER", "DAYLIGHT", "PICKUP", nam - 15, True),
-    ])
+    bang = _tao_bang(
+        [
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 4, True),
+            ("DRIVER", None, "PASSENGER", nam - 4, False),
+            ("PASSENGER", "DUSK", "PICKUP", nam - 15, True),
+            ("PASSENGER", "DAYLIGHT", "PICKUP", nam - 15, True),
+        ]
+    )
 
     ket_qua = tra_loi_cau_hoi(bang)
 
@@ -396,9 +438,62 @@ def test_tra_loi_cau_hoi_bang_rong(bang_tra_loi: pd.DataFrame) -> None:
     "cot_thieu",
     ["loai_nguoi", "anh_sang", "loai_xe", "nam_xe", "la_ksi"],
 )
-def test_tra_loi_cau_hoi_thieu_cot(
-    bang_tra_loi: pd.DataFrame, cot_thieu: str
-) -> None:
+def test_tra_loi_cau_hoi_thieu_cot(bang_tra_loi: pd.DataFrame, cot_thieu: str) -> None:
     """Thieu cot dau vao phat sinh ThieuCotError kem ten cot."""
     with pytest.raises(ThieuCotError, match=cot_thieu):
         tra_loi_cau_hoi(bang_tra_loi.drop(columns=[cot_thieu]))
+
+
+def test_tra_loi_cau_hoi_khop_so_tinh_tay() -> None:
+    """Doi chieu pipeline tren CSV mau voi dap so tinh tay."""
+    goc = Path(__file__).resolve().parents[1]
+    thu_muc = goc / "tests" / "du_lieu_mau"
+    dap_so = json.loads((thu_muc / "dap_so_tinh_tay.json").read_text(encoding="utf-8"))
+    cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
+
+    # Nap du ba bang bang cau hinh that.
+    tho = {
+        ten: nap_du_lieu(thu_muc / ten, cau_hinh)
+        for ten in ["va_cham", "phuong_tien", "nguoi"]
+    }
+    cac_bo = {
+        "va_cham": BoLamSachVaCham(cau_hinh),
+        "phuong_tien": BoLamSachPhuongTien(
+            cau_hinh, ma_xe_co_nguoi=set(tho["nguoi"]["vehicle_id"].dropna())
+        ),
+        "nguoi": BoLamSachNguoi(cau_hinh),
+    }
+
+    # Doi chieu so dong va bon thong ke cua tung bang.
+    sach = {}
+    bo_thong_ke = BoThongKeLamSach(cau_hinh)
+    for ten, bo in cac_bo.items():
+        sach[ten] = bo.lam_sach(tho[ten])
+        assert len(tho[ten]) == dap_so["so_dong_tho"][ten]
+        assert len(sach[ten]) == dap_so["so_dong_sach"][ten]
+        assert (
+            bo_thong_ke.thong_ke(tho[ten], sach[ten])
+            == (dap_so["thong_ke_lam_sach"][ten])
+        )
+
+    # Ghep nguoi voi vu va xe.
+    bo_ghep = BoGhepNguon(cau_hinh)
+    nguoi_ghep = bo_ghep.ghep(sach["va_cham"], sach["phuong_tien"], sach["nguoi"])
+    assert len(nguoi_ghep) == dap_so["so_dong_sau_ghep"]
+    assert bo_ghep.so_dong_khong_khop == dap_so["so_dong_khong_khop"]
+
+    # Doi chieu hai bang dem KSI.
+    bo_phan_tich = BoPhanTich(cau_hinh)
+    for muc, cot_nhom in [
+        ("ksi_theo_nhom_anh_sang", ["nhom_nguoi", "nhom_anh_sang"]),
+        ("ksi_theo_doi_xe", ["nhom_doi_xe"]),
+    ]:
+        cac_cot = cot_nhom + ["so_nguoi", "so_ksi"]
+        thuc_te = bo_phan_tich.tong_hop(nguoi_ghep, cot_nhom)[cac_cot]
+        mong_doi = pd.DataFrame(dap_so[muc]).astype(thuc_te.dtypes)
+        pd.testing.assert_frame_equal(
+            thuc_te.sort_values(cot_nhom, ignore_index=True),
+            mong_doi.sort_values(cot_nhom, ignore_index=True),
+        )
+
+    assert bo_phan_tich.tra_loi_cau_hoi(nguoi_ghep) == dap_so["ket_qua"]

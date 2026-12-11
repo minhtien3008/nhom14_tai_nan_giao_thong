@@ -273,3 +273,55 @@ def test_ghep_khoa_trung(cau_hinh, ba_bang_sach, chi_so_bang, cot_khoa, cot_khac
 
     with pytest.raises(KhoaTrungError, match=cot_khoa):
         BoGhepNguon(cau_hinh).ghep(*cac_bang)
+
+
+def test_ghep_khop_so_tinh_tay_tren_csv(cau_hinh, ba_bang_mau_tho, dap_so_tinh_tay):
+    """Ghep 3 bang mau CSV phai khop so dong, so khong khop va thu tu nguoi tinh tay."""
+    nguoi_tho = ba_bang_mau_tho["nguoi"]
+    bo_xe = BoLamSachPhuongTien(
+        cau_hinh, ma_xe_co_nguoi=set(nguoi_tho["vehicle_id"].dropna())
+    )
+    vu = lam_sach(ba_bang_mau_tho["va_cham"])
+    xe = bo_xe.lam_sach(ba_bang_mau_tho["phuong_tien"])
+    nguoi = lam_sach(nguoi_tho)
+    bo_ghep = BoGhepNguon(cau_hinh)
+
+    ket_qua = bo_ghep.ghep(vu, xe, nguoi)
+
+    assert len(ket_qua) == dap_so_tinh_tay["so_dong_sau_ghep"]
+    assert bo_ghep.so_dong_khong_khop == dap_so_tinh_tay["so_dong_khong_khop"]
+    assert ket_qua["ma_nguoi"].is_unique
+    assert ket_qua["ma_nguoi"].tolist() == nguoi["person_id"].tolist()
+
+
+def test_lam_sach_giu_hanh_khach_giong_nhau(nguoi_tho):
+    """Hai hanh khach chi khac person_id la hai nguoi that, khong duoc coi la trung."""
+    nguoi = nguoi_tho.iloc[[2, 2]].reset_index(drop=True)
+    nguoi["person_id"] = pd.array(["003", "004"], dtype="string")
+    nguoi["zipcode"] = "60601"
+
+    sach = lam_sach(nguoi)
+
+    assert nguoi["person_type"].tolist() == ["PASSENGER", "PASSENGER"]
+    assert sach["person_id"].tolist() == ["003", "004"]
+    assert sach["person_type"].tolist() == ["PASSENGER", "PASSENGER"]
+    assert thong_ke_lam_sach(nguoi, sach)["ban_ghi_trung"] == 0
+
+
+def test_ghep_giu_nguoi_khong_khop_va_cham(cau_hinh, ba_bang_sach, nguoi_tho):
+    """Nguoi tro toi vu khong ton tai van duoc giu, anh sang NA va bi ghi la khong khop."""
+    vu, xe, _ = ba_bang_sach
+    nguoi = nguoi_tho.iloc[[0, 0]].reset_index(drop=True)
+    nguoi["person_id"] = pd.array(["001", "004"], dtype="string")
+    nguoi.loc[1, "crash_record_id"] = "vu_khong_ton_tai"
+    nguoi_sach = lam_sach(nguoi)
+    bo_ghep = BoGhepNguon(cau_hinh)
+
+    ket_qua = bo_ghep.ghep(vu, xe, nguoi_sach)
+
+    assert len(ket_qua) == len(nguoi_sach)
+    assert bo_ghep.so_dong_khong_khop == {"khong_khop_va_cham": 1}
+    assert ket_qua.loc[0, "anh_sang"] == "DAYLIGHT"
+    assert pd.isna(ket_qua.loc[1, "anh_sang"])
+    assert ket_qua["ma_nguoi"].tolist() == ["001", "004"]
+    

@@ -40,26 +40,60 @@ def _kiem_tra_tep(tep: Path, giai_doan_truoc: str) -> None:
         raise LoiDoAn(f"Thieu {tep}. Hay chay --giai-doan {giai_doan_truoc} truoc.")
 
 
+def _chuan_bi_bang_tho(bo_tai: BoTaiDuLieu, ten: str) -> Path:
+    """Kiem tra du lieu tho va tra ve thu muc de doc."""
+    thu_muc = bo_tai.thu_muc_tho / ten
+    cac_csv = {tep for tep in thu_muc.glob("*.csv") if tep.is_file()}
+
+    # Bao loi truoc khi bo tai co the xoa CSV trong luc tai lai.
+    tep_la = sorted(tep.name for tep in cac_csv if not tep.match("trang_*.csv"))
+    if tep_la:
+        raise LoiDoAn(f"{thu_muc}: CSV ngoai bo du lieu: {', '.join(tep_la)}")
+
+    tep_danh_muc = thu_muc / bo_tai.TEN_DANH_MUC
+    tep_csv = thu_muc / "trang_001.csv"
+    ma_bam_goc = bo_tai._lay_sha256_drive(ten)
+
+    # Chap nhan CSV tai tay khi ma bam khop ban goc cua nhom.
+    if (
+        not tep_danh_muc.exists()
+        and tep_csv in cac_csv
+        and ma_bam_goc is not None
+        and bo_tai._tinh_sha256_tep(tep_csv) == ma_bam_goc
+    ):
+        cac_tep = [tep_csv]
+    else:
+        cac_tep = bo_tai.tai_bang(ten)
+
+    # nap_du_lieu doc moi CSV trong thu muc, nen phai chan ca trang du.
+    thu_muc_bang = cac_tep[0].parent
+    cac_csv = {tep for tep in thu_muc_bang.glob("*.csv") if tep.is_file()}
+    if cac_csv != set(cac_tep):
+        raise LoiDoAn(f"{thu_muc_bang}: danh sach CSV khong khop bo du lieu.")
+
+    return thu_muc_bang
+
+
 def _nap(cau_hinh: CauHinh) -> None:
-    """Goi nap_du_lieu cho ba bang, luu pickle va ghi nhat ky."""
+    """Nap ba bang da kiem tra, luu pickle va ghi nhat ky."""
     duong_dan = cau_hinh["duong_dan"]
-    thu_muc_tho = Path(duong_dan["thu_muc_tho"])
     thu_muc_tam = Path(duong_dan["thu_muc_tam"])
     tep_nhat_ky = Path(duong_dan["tep_nhat_ky"])
 
-    thu_muc_tam.mkdir(parents=True, exist_ok=True)
     bo_tai = BoTaiDuLieu(cau_hinh)
-    for ten in BA_BANG:
-        thu_muc_bang = thu_muc_tho / ten
-        if not thu_muc_bang.is_dir() or not any(thu_muc_bang.glob("*.csv")):
-            bo_tai.tai_bang(ten)
+    cac_thu_muc = {
+        ten: _chuan_bi_bang_tho(bo_tai, ten)
+        for ten in BA_BANG
+    }
+
+    thu_muc_tam.mkdir(parents=True, exist_ok=True)
+    for ten, thu_muc_bang in cac_thu_muc.items():
         bang = nap_du_lieu(thu_muc_bang, cau_hinh=cau_hinh)
         bang.to_pickle(thu_muc_tam / f"{ten}_tho.pkl")
         _ghi_nhat_ky(
             tep_nhat_ky,
             f"Nap {ten}: vao={len(bang)}, ra={len(bang)}, loai=0",
         )
-
 
 def _lam_sach(cau_hinh: CauHinh) -> None:
     """Doc ba bang tho, goi bo lam sach va ghep, roi xuat ket qua.

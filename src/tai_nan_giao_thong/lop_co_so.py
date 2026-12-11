@@ -1,5 +1,6 @@
 """Lop truu tuong va cac lop ngoai le dung chung."""
 
+import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -8,6 +9,8 @@ import pandas as pd
 
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
+
+logger = logging.getLogger(__name__)
 
 
 class LoiDoAn(Exception):
@@ -160,6 +163,7 @@ class NguonDuLieu(ABC):
                     )
 
             cac_trang.append(bang)
+            logger.info("Da doc %s: %d dong", tep, len(bang))
 
         bang_tong = pd.concat(cac_trang, ignore_index=True)
 

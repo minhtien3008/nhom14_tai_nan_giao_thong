@@ -4,6 +4,7 @@ import csv
 import hashlib
 import io
 import json
+import logging
 from pathlib import Path
 
 import pandas as pd
@@ -11,6 +12,8 @@ import requests
 
 from .cau_hinh import BA_BANG, CauHinh
 from .lop_co_so import LoiNguonDuLieu, NguonDuLieu, ThieuCotError
+
+logger = logging.getLogger(__name__)
 
 
 class NguonVaCham(NguonDuLieu):
@@ -155,6 +158,13 @@ class BoTaiDuLieu:
             try:
                 phan_hoi = requests.get(url, params=params, timeout=self.thoi_gian_cho)
             except requests.RequestException as loi:
+                logger.warning(
+                    "Lan %d/%d khong goi duoc %s: %s",
+                    lan_thu + 1,
+                    self.so_lan_thu_lai + 1,
+                    url,
+                    loi,
+                )
                 if lan_thu == self.so_lan_thu_lai:
                     raise LoiNguonDuLieu(
                         f"Khong the ket noi toi '{url}': {loi}"
@@ -167,6 +177,13 @@ class BoTaiDuLieu:
                 return phan_hoi.text
             if ma_trang_thai == 429 or 500 <= ma_trang_thai < 600:
                 loi_cuoi = f"HTTP {ma_trang_thai}"
+                logger.warning(
+                    "Lan %d/%d goi %s nhan %s",
+                    lan_thu + 1,
+                    self.so_lan_thu_lai + 1,
+                    url,
+                    loi_cuoi,
+                )
             else:
                 raise LoiNguonDuLieu(
                     f"Khong the lay du lieu tu '{url}', ma HTTP: {ma_trang_thai}"
@@ -269,7 +286,8 @@ class BoTaiDuLieu:
             return None
         try:
             du_lieu = json.loads(tep_danh_muc.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as loi:
+            logger.warning("Khong doc duoc danh muc bo dem %s: %s", tep_danh_muc, loi)
             return None
         if not isinstance(du_lieu, dict) or du_lieu.get("bang") != ten_bang:
             return None
@@ -322,9 +340,11 @@ class BoTaiDuLieu:
                 return None
             try:
                 ma_bam_thuc = self._tinh_sha256_tep(duong_dan)
-            except OSError:
+            except OSError as loi:
+                logger.warning("Khong kiem tra duoc ma bam cua %s: %s", duong_dan, loi)
                 return None
             if ma_bam_thuc != ma_bam_luu.lower():
+                logger.warning("Ma bam cua tep bo dem %s khong khop", duong_dan)
                 return None
         return ds_duong_dan
 
@@ -435,6 +455,7 @@ class BoTaiDuLieu:
             ):
                 danh_sach_tep.append(tep_dich)
                 ds_sha256_thuc_te.append(sha256_mong_doi)
+                logger.info("Dung lai trang Drive da tai %s", tep_dich)
                 continue
 
             params: dict[str, str | int] = {
@@ -468,6 +489,7 @@ class BoTaiDuLieu:
             self._ghi_tep_an_toan(tep_dich, noi_dung)
             danh_sach_tep.append(tep_dich)
             ds_sha256_thuc_te.append(sha256_thuc_te)
+            logger.info("Da tai trang Drive %s: %d dong", tep_dich, so_dong)
 
         self._ghi_danh_muc(
             thu_muc_bang,
@@ -508,6 +530,7 @@ class BoTaiDuLieu:
                         "roi chay lai."
                     )
                 danh_sach_tep.append(tep_trang)
+                logger.info("Dung lai trang API da tai %s: %d dong", tep_trang, so_dong)
                 if so_dong < self.kich_thuoc_trang:
                     break
                 so_trang += 1
@@ -573,10 +596,12 @@ class BoTaiDuLieu:
         # Truyen nguyen 'nguon' (co the None) de dung cung quy tac voi da_co_du_lieu.
         co_san = self.kiem_tra_bo_dem(ten_bang, nguon=nguon)
         if co_san is not None:
+            logger.info("Dung bo dem da kiem tra cho %s: %d tep", ten_bang, len(co_san))
             return co_san
 
         nguon_tai = nguon if nguon is not None else self._nguon_mac_dinh(ten_bang)
         thu_muc_bang = self.thu_muc_tho / ten_bang
+        logger.info("Khong co bo dem hop le cho %s; tai tu %s", ten_bang, nguon_tai)
         # Tai vao thu muc tam; chi khi tai du moi doi cho thu muc that, nen loi
         # mang giua chung khong xoa CSV dang co trong data/raw.
         thu_muc_tam = self.thu_muc_tho / f"{ten_bang}.dang_tai"
@@ -591,7 +616,12 @@ class BoTaiDuLieu:
             ds_tep_tam = self._tai_tu_drive(ten_bang, thu_muc_tam)
         else:
             ds_tep_tam = self._tai_tu_api(ten_bang, thu_muc_tam)
-        return self._thay_thu_muc_bang(thu_muc_tam, thu_muc_bang, ds_tep_tam)
+        cac_tep = self._thay_thu_muc_bang(thu_muc_tam, thu_muc_bang, ds_tep_tam)
+        logger.info(
+            "Da chuan bi %s tu %s: %d tep trong %s",
+            ten_bang, nguon_tai, len(cac_tep), thu_muc_bang,
+        )
+        return cac_tep
 
     def tai_tat_ca(self, nguon: str | None = None) -> dict[str, list[Path]]:
         """Tai ca ba bang tai nan giao thong va tra ve duong dan theo ten bang."""

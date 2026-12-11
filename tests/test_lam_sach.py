@@ -1,7 +1,5 @@
 """Kiem thu cho mo-dun lam_sach."""
 
-from pathlib import Path
-
 import pandas as pd
 import pytest
 
@@ -125,46 +123,33 @@ def test_lam_sach_cot_toan_gia_tri_thieu(va_cham_tho):
         lam_sach(va_cham_tho)
 
 
-@pytest.mark.parametrize("ten_bang, so_dong_truoc, so_dong_sau, dap_so", [
+@pytest.mark.parametrize("ten_bang", [
     # Thieu 1 report_type rong, toc do 0 va anh sang UNKNOWN.
     # Toc do co gia tri 2 va ca hai toa do (0, 0) deu sai.
     # Khong co dong trung hay nhan duoc doi.
-    ("va_cham", 22, 22, {
-        "gia_tri_thieu": 3, "ban_ghi_trung": 0,
-        "kieu_sai": 3, "danh_muc_chuan_hoa": 0,
-    }),
+    "va_cham",
     # 40 o rong: 9 vehicle_id, 1 unit_type, 9 vehicle_type, 12 vehicle_year,
     # 9 make. Them 1 vehicle_type UNKNOWN/NA va 2 make UNKNOWN la 43 o thieu.
     # Nam 9999 sai. Bo dong 1828197, giu 1828198 (xe 1741429). Khong doi nhan.
-    ("phuong_tien", 33, 32, {
-        "gia_tri_thieu": 43, "ban_ghi_trung": 1,
-        "kieu_sai": 1, "danh_muc_chuan_hoa": 0,
-    }),
+    "phuong_tien",
     # 31 o rong: 8 vehicle_id, 1 injury_classification, 8 age, 7 city,
     # 7 zipcode. Them 2 sex X la 33 o thieu. Tuoi 0 cua lai xe O1758318 sai.
     # Chi doi CHGO cua O1809169 thanh CHICAGO. Giu moi nguoi rieng biet.
-    ("nguoi", 24, 24, {
-        "gia_tri_thieu": 33, "ban_ghi_trung": 0,
-        "kieu_sai": 1, "danh_muc_chuan_hoa": 1,
-    }),
-], ids=["va_cham", "phuong_tien", "nguoi"])
+    "nguoi",
+])
 def test_thong_ke_lam_sach_khop_so_tinh_tay_tren_csv(
-    ten_bang, so_dong_truoc, so_dong_sau, dap_so,
+    ten_bang, ba_bang_mau_tho, dap_so_tinh_tay,
 ):
-    thu_muc = Path(__file__).resolve().parent / "du_lieu_mau" / ten_bang
-    tep_mau = sorted([thu_muc / "trang_001.csv", thu_muc / "trang_002.csv"])
-    truoc = pd.concat([
-        pd.read_csv(tep, dtype=str, keep_default_na=False, na_values=[""])
-        for tep in tep_mau
-    ], ignore_index=True)
+    truoc = ba_bang_mau_tho[ten_bang]
+    dap_so = dap_so_tinh_tay["thong_ke_lam_sach"][ten_bang]
     truoc_goc = truoc.copy(deep=True)
 
     sau = lam_sach(truoc)
     sau_goc = sau.copy(deep=True)
     ket_qua = thong_ke_lam_sach(truoc, sau)
 
-    assert len(truoc) == so_dong_truoc
-    assert len(sau) == so_dong_sau
+    assert len(truoc) == dap_so_tinh_tay["so_dong_tho"][ten_bang]
+    assert len(sau) == dap_so_tinh_tay["so_dong_sach"][ten_bang]
     assert ket_qua == dap_so
     assert all(type(so_dem) is int for so_dem in ket_qua.values())
     pd.testing.assert_frame_equal(truoc, truoc_goc)

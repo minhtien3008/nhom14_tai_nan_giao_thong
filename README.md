@@ -56,7 +56,7 @@ Get-FileHash -Algorithm SHA256 data/raw/chicago/nguoi/trang_001.csv
 ```text
 be27a5d454e7131d3c07f43a02e923f0e4f7468a90943342ebc7cc08145f095a
 a36ec3f98e2cc18556afff390e240850a9ede4720017b17c376b27245295da19
-588fae6e6b3e312f6c1f9f1691b0be7e510d386bd9326d90cf1f62ae8e9d2c
+588fae6e6b3e312f6c1f1b9f1691b0be7e510d386bd9326d90cf1f62ae8e9d2c
 ```
 
 Nếu bảng chưa có CSV, giai đoạn `nap` dùng mạng để tải theo mục `drive` trong cấu hình, hoặc dùng API Socrata khi bảng đó chưa có mã tệp Drive. Dùng ba CSV đã kiểm tra mã băm ở trên để tái lập đúng bản dữ liệu đã phân tích.

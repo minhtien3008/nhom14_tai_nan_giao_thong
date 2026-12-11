@@ -1,4 +1,5 @@
 """Khung trinh dien cac giai doan phan tich tai nan Chicago."""
+
 import json
 import platform
 import argparse
@@ -18,9 +19,10 @@ from src.tai_nan_giao_thong.lam_sach import (
     BoThongKeLamSach,
 )
 from src.tai_nan_giao_thong.lop_co_so import LoiDoAn, ThieuCotError
-from src.tai_nan_giao_thong.nap import BoTaiDuLieu,nap_du_lieu
+from src.tai_nan_giao_thong.nap import BoTaiDuLieu, nap_du_lieu
 from src.tai_nan_giao_thong.phan_tich import BoPhanTich
 from src.tai_nan_giao_thong.bieu_do import BoVeBieuDo
+
 TEP_NHAT_KY_MAC_DINH = Path("ket_qua") / "nhat_ky.log"
 
 
@@ -28,9 +30,7 @@ def _ghi_nhat_ky(tep: Path, noi_dung: str, muc: int = logging.INFO) -> None:
     tep.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.Logger(__name__, level=logging.INFO)
     with closing(logging.FileHandler(tep, encoding="utf-8")) as handler:
-        handler.setFormatter(
-            logging.Formatter("%(asctime)s %(levelname)s %(message)s")
-        )
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
         logger.addHandler(handler)
         logger.log(muc, noi_dung)
 
@@ -50,20 +50,8 @@ def _chuan_bi_bang_tho(bo_tai: BoTaiDuLieu, ten: str) -> Path:
     if tep_la:
         raise LoiDoAn(f"{thu_muc}: CSV ngoai bo du lieu: {', '.join(tep_la)}")
 
-    tep_danh_muc = thu_muc / bo_tai.TEN_DANH_MUC
-    tep_csv = thu_muc / "trang_001.csv"
-    ma_bam_goc = bo_tai._lay_sha256_drive(ten)
-
-    # Chap nhan CSV tai tay khi ma bam khop ban goc cua nhom.
-    if (
-        not tep_danh_muc.exists()
-        and tep_csv in cac_csv
-        and ma_bam_goc is not None
-        and bo_tai._tinh_sha256_tep(tep_csv) == ma_bam_goc
-    ):
-        cac_tep = [tep_csv]
-    else:
-        cac_tep = bo_tai.tai_bang(ten)
+    # BoTaiDuLieu tu kiem tra bo dem (co offline); loi tai khong xoa CSV dang co.
+    cac_tep = bo_tai.tai_bang(ten)
 
     # nap_du_lieu doc moi CSV trong thu muc, nen phai chan ca trang du.
     thu_muc_bang = cac_tep[0].parent
@@ -81,10 +69,7 @@ def _nap(cau_hinh: CauHinh) -> None:
     tep_nhat_ky = Path(duong_dan["tep_nhat_ky"])
 
     bo_tai = BoTaiDuLieu(cau_hinh)
-    cac_thu_muc = {
-        ten: _chuan_bi_bang_tho(bo_tai, ten)
-        for ten in BA_BANG
-    }
+    cac_thu_muc = {ten: _chuan_bi_bang_tho(bo_tai, ten) for ten in BA_BANG}
 
     thu_muc_tam.mkdir(parents=True, exist_ok=True)
     for ten, thu_muc_bang in cac_thu_muc.items():
@@ -94,6 +79,7 @@ def _nap(cau_hinh: CauHinh) -> None:
             tep_nhat_ky,
             f"Nap {ten}: vao={len(bang)}, ra={len(bang)}, loai=0",
         )
+
 
 def _lam_sach(cau_hinh: CauHinh) -> None:
     """Doc ba bang tho, goi bo lam sach va ghep, roi xuat ket qua.
@@ -163,9 +149,7 @@ def _lam_sach(cau_hinh: CauHinh) -> None:
 
     thu_muc_bang.mkdir(parents=True, exist_ok=True)
     bo_xe.nhom_trung.to_csv(thu_muc_bang / "b0_xe_trung_khoa.csv", index=False)
-    bo_ghep.bang_khong_khop.to_csv(
-        thu_muc_bang / "b0_dong_khong_khop.csv", index=False
-    )
+    bo_ghep.bang_khong_khop.to_csv(thu_muc_bang / "b0_dong_khong_khop.csv", index=False)
     thu_muc_sach.mkdir(parents=True, exist_ok=True)
 
     nguoi_ghep.attrs["thong_tin_lam_sach"] = {
@@ -203,8 +187,7 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
 
     if not isinstance(thong_tin, dict) or not khoa_can.issubset(thong_tin):
         raise LoiDoAn(
-            f"{tep_vao} thieu thong tin thong ke. "
-            "Hay chay --giai-doan lam-sach lai."
+            f"{tep_vao} thieu thong tin thong ke. Hay chay --giai-doan lam-sach lai."
         )
 
     if thong_tin["so_dong_sach"] != len(nguoi_ghep):
@@ -237,8 +220,7 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
 
         _ghi_nhat_ky(
             tep_nhat_ky,
-            f"Phan tich {ten_tep}: vao={len(nguoi_ghep)}, "
-            f"ra={len(bang)} nhom, loai=0",
+            f"Phan tich {ten_tep}: vao={len(nguoi_ghep)}, ra={len(bang)} nhom, loai=0",
         )
 
     # Gom cac bang doi chieu va bang phan tich da tao.
@@ -262,9 +244,7 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
             {
                 "ten": ten,
                 "loai": "csv",
-                "duong_dan": (
-                    Path(duong_dan["thu_muc_tho"]) / ten
-                ).as_posix(),
+                "duong_dan": (Path(duong_dan["thu_muc_tho"]) / ten).as_posix(),
             }
             for ten in BA_BANG
         ],
@@ -288,9 +268,7 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
             allow_nan=False,
         )
     except (TypeError, ValueError) as loi:
-        raise LoiDoAn(
-            f"Khong tao duoc noi dung JSON cho {tep_tom_tat}: {loi}"
-        ) from loi
+        raise LoiDoAn(f"Khong tao duoc noi dung JSON cho {tep_tom_tat}: {loi}") from loi
 
     tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
     tep_tom_tat.write_text(noi_dung + "\n", encoding="utf-8")
@@ -375,10 +353,13 @@ def main(giai_doan: str, tep_cau_hinh: str = "cau_hinh.yaml") -> int:
                 try:
                     tom_tat = json.loads(tep_tom_tat.read_text(encoding="utf-8"))
                 except json.JSONDecodeError as loi:
-                    raise LoiDoAn(f"JSON trong {tep_tom_tat} khong hop le: {loi}") from loi
+                    raise LoiDoAn(
+                        f"JSON trong {tep_tom_tat} khong hop le: {loi}"
+                    ) from loi
                 tom_tat["thoi_gian_chay_giay"] = round(perf_counter() - bat_dau_chay, 3)
                 tep_tom_tat.write_text(
-                    json.dumps(tom_tat, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+                    json.dumps(tom_tat, ensure_ascii=False, indent=2, allow_nan=False)
+                    + "\n",
                     encoding="utf-8",
                 )
             _ghi_nhat_ky(tep_nhat_ky, f"Hoan tat {ten}")

@@ -26,9 +26,17 @@ plt.switch_backend("Agg")
 
 
 def _tao_bang(cac_dong: list[tuple]) -> pd.DataFrame:
-    bang = pd.DataFrame(cac_dong, columns=[
-        "loai_nguoi", "anh_sang", "loai_xe", "nam_xe", "la_ksi", "gio",
-    ])
+    bang = pd.DataFrame(
+        cac_dong,
+        columns=[
+            "loai_nguoi",
+            "anh_sang",
+            "loai_xe",
+            "nam_xe",
+            "la_ksi",
+            "gio",
+        ],
+    )
     for cot in ["loai_nguoi", "anh_sang", "loai_xe"]:
         bang[cot] = bang[cot].astype("category")
     bang["nam_xe"] = bang["nam_xe"].astype("Int64")
@@ -51,21 +59,23 @@ def cau_hinh_mau(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CauHinh:
 @pytest.fixture
 def nguoi_ghep(cau_hinh_mau: CauHinh) -> pd.DataFrame:
     nam = cau_hinh_mau["nam"]
-    bang = _tao_bang([
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True, 12),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, False, 12),
-        ("PEDESTRIAN", "DARKNESS", None, None, True, 22),
-        ("PEDESTRIAN", "DARKNESS", None, None, False, 22),
-        ("BICYCLE", "DAYLIGHT", None, None, True, 8),
-        ("BICYCLE", "DAYLIGHT", None, None, False, 8),
-        ("BICYCLE", "DARKNESS", None, None, False, 19),
-        ("BICYCLE", "DARKNESS", None, None, False, 19),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 1, True, 12),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 1, False, 12),
-        ("PASSENGER", "DARKNESS", "PICKUP", nam - 16, True, 22),
-        ("PASSENGER", "DARKNESS", "PICKUP", nam - 16, False, 22),
-        ("DRIVER", None, "PASSENGER", None, None, None),
-    ])
+    bang = _tao_bang(
+        [
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True, 12),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, False, 12),
+            ("PEDESTRIAN", "DARKNESS", None, None, True, 22),
+            ("PEDESTRIAN", "DARKNESS", None, None, False, 22),
+            ("BICYCLE", "DAYLIGHT", None, None, True, 8),
+            ("BICYCLE", "DAYLIGHT", None, None, False, 8),
+            ("BICYCLE", "DARKNESS", None, None, False, 19),
+            ("BICYCLE", "DARKNESS", None, None, False, 19),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 1, True, 12),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 1, False, 12),
+            ("PASSENGER", "DARKNESS", "PICKUP", nam - 16, True, 22),
+            ("PASSENGER", "DARKNESS", "PICKUP", nam - 16, False, 22),
+            ("DRIVER", None, "PASSENGER", None, None, None),
+        ]
+    )
     bang.index = pd.Index([7] * len(bang), name="gio")
     bang.attrs["thong_tin_lam_sach"] = {"so_dong_sach": len(bang)}
     return bang
@@ -98,7 +108,9 @@ def test_ve_bieu_do_bang_rong(nguoi_ghep: pd.DataFrame, tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("cot", ["loai_nguoi", "anh_sang", "loai_xe", "nam_xe", "la_ksi", "gio"])
 def test_ve_bieu_do_thieu_cot(
-    nguoi_ghep: pd.DataFrame, tmp_path: Path, cot: str,
+    nguoi_ghep: pd.DataFrame,
+    tmp_path: Path,
+    cot: str,
 ) -> None:
     dich = tmp_path / "hinh"
     with pytest.raises(ThieuCotError, match=cot):
@@ -107,7 +119,9 @@ def test_ve_bieu_do_thieu_cot(
 
 
 def test_ve_bieu_do_chi_ghi_vao_thu_muc_ra(
-    nguoi_ghep: pd.DataFrame, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    nguoi_ghep: pd.DataFrame,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.chdir(tmp_path)
     truoc = {p for p in tmp_path.rglob("*") if p.is_file()}
@@ -119,21 +133,25 @@ def test_ve_bieu_do_chi_ghi_vao_thu_muc_ra(
 
 
 def test_ve_bieu_do_muc_thuong_toan_thieu(
-    nguoi_ghep: pd.DataFrame, tmp_path: Path,
+    nguoi_ghep: pd.DataFrame,
+    tmp_path: Path,
 ) -> None:
     nguoi_ghep["la_ksi"] = pd.array([pd.NA] * len(nguoi_ghep), dtype="boolean")
     assert len(ve_bieu_do(nguoi_ghep, tmp_path / "hinh")) == 3
 
 
 def test_ve_bieu_do_khong_co_nguoi_tren_xe_con(
-    nguoi_ghep: pd.DataFrame, tmp_path: Path,
+    nguoi_ghep: pd.DataFrame,
+    tmp_path: Path,
 ) -> None:
     di_bo = nguoi_ghep.loc[nguoi_ghep["loai_nguoi"].eq("PEDESTRIAN")]
     assert len(ve_bieu_do(di_bo, tmp_path / "hinh")) == 3
 
 
 def test_ve_bieu_do_doc_dpi_va_thu_tu_tu_yaml(
-    nguoi_ghep: pd.DataFrame, cau_hinh_mau: CauHinh, tmp_path: Path,
+    nguoi_ghep: pd.DataFrame,
+    cau_hinh_mau: CauHinh,
+    tmp_path: Path,
 ) -> None:
     tep = cau_hinh_mau.duong_dan
     du_lieu = yaml.safe_load(tep.read_text(encoding="utf-8"))
@@ -149,7 +167,9 @@ def test_ve_bieu_do_doc_dpi_va_thu_tu_tu_yaml(
 
 
 def test_ve_bieu_do_ten_khong_ho_tro(
-    nguoi_ghep: pd.DataFrame, cau_hinh_mau: CauHinh, tmp_path: Path,
+    nguoi_ghep: pd.DataFrame,
+    cau_hinh_mau: CauHinh,
+    tmp_path: Path,
 ) -> None:
     tep = cau_hinh_mau.duong_dan
     du_lieu = yaml.safe_load(tep.read_text(encoding="utf-8"))
@@ -160,18 +180,26 @@ def test_ve_bieu_do_ten_khong_ho_tro(
 
 
 def test_h1_phan_biet_ty_le_0_va_thieu(cau_hinh_mau: CauHinh) -> None:
-    bang = pd.DataFrame([
-        ["di_bo", "ngay", 2, 0, 0.0, True],
-        ["di_bo", "dem", 1, 1, 100.0, False],
-    ], columns=[
-        "nhom_nguoi", "nhom_anh_sang", "so_nguoi", "so_ksi", "ty_le_ksi_pct", "du_nguong",
-    ])
+    bang = pd.DataFrame(
+        [
+            ["di_bo", "ngay", 2, 0, 0.0, True],
+            ["di_bo", "dem", 1, 1, 100.0, False],
+        ],
+        columns=[
+            "nhom_nguoi",
+            "nhom_anh_sang",
+            "so_nguoi",
+            "so_ksi",
+            "ty_le_ksi_pct",
+            "du_nguong",
+        ],
+    )
     hinh, truc = plt.subplots()
     try:
         BieuDoKsiTheoAnhSang(cau_hinh_mau).ve(truc, bang)
         assert truc.patches[0].get_height() == 0
         assert pd.isna(truc.patches[1].get_height())
-        assert pd.isna(truc.patches[3].get_height())        
+        assert pd.isna(truc.patches[3].get_height())
         nhan = [text.get_text() for text in truc.texts]
         assert "0/2" in nhan and "1/1*" in nhan
         assert nhan.count("NA") == 4
@@ -181,20 +209,24 @@ def test_h1_phan_biet_ty_le_0_va_thieu(cau_hinh_mau: CauHinh) -> None:
 
 
 def test_h2_muc_chung_dung_nguoi_tren_xe_con(
-    cau_hinh_mau: CauHinh, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    cau_hinh_mau: CauHinh,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     nam = cau_hinh_mau["nam"]
-    bang = _tao_bang([
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 1, False, 12),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, True, 12),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, False, 12),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, False, 12),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, False, 12),
-        ("DRIVER", None, "PASSENGER", None, True, 12),
-        ("DRIVER", "DAYLIGHT", "PASSENGER", None, None, 12),
-        ("DRIVER", "DAYLIGHT", "BUS", nam - 16, True, 12),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True, 12),
-    ])
+    bang = _tao_bang(
+        [
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 1, False, 12),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, True, 12),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, False, 12),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, False, 12),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", nam - 16, False, 12),
+            ("DRIVER", None, "PASSENGER", None, True, 12),
+            ("DRIVER", "DAYLIGHT", "PASSENGER", None, None, 12),
+            ("DRIVER", "DAYLIGHT", "BUS", nam - 16, True, 12),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True, 12),
+        ]
+    )
     goc = BieuDoKsiTheoDoiXe.ve
     muc_chung = []
 
@@ -210,13 +242,15 @@ def test_h2_muc_chung_dung_nguoi_tren_xe_con(
 
 
 def test_h3_hai_o_rieng_va_khong_bien_thieu_thanh_0(cau_hinh_mau: CauHinh) -> None:
-    bang = _tao_bang([
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True, 0),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, False, 0),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, None, 1),
-        ("PEDESTRIAN", "DARKNESS", None, None, True, 2),
-        ("PEDESTRIAN", "DAYLIGHT", None, None, True, None),
-    ])
+    bang = _tao_bang(
+        [
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True, 0),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, False, 0),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, None, 1),
+            ("PEDESTRIAN", "DARKNESS", None, None, True, 2),
+            ("PEDESTRIAN", "DAYLIGHT", None, None, True, None),
+        ]
+    )
     tong_hop = BoPhanTich(cau_hinh_mau).tong_hop(bang, ["nhom_nguoi", "gio"])
     hinh, truc = plt.subplots(2, 1, sharex=True)
     try:
@@ -234,7 +268,9 @@ def test_h3_hai_o_rieng_va_khong_bien_thieu_thanh_0(cau_hinh_mau: CauHinh) -> No
 
 
 def test_ve_bieu_do_dong_hinh_khi_gap_loi(
-    nguoi_ghep: pd.DataFrame, cau_hinh_mau: CauHinh, tmp_path: Path,
+    nguoi_ghep: pd.DataFrame,
+    cau_hinh_mau: CauHinh,
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def bao_loi(self, truc, bang_tong_hop):

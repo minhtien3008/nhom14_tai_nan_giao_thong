@@ -102,9 +102,7 @@ def test_cot_tai_va_cot_bat_buoc_sai_kieu_phat_loi_cau_hinh() -> None:
         CauHinh(du_lieu_bb)
 
 
-@pytest.mark.parametrize(
-    "khoa_lon", ["duong_dan", "api", "lam_sach", "phan_tich", "bieu_do"]
-)
+@pytest.mark.parametrize("khoa_lon", ["duong_dan", "api", "lam_sach", "phan_tich", "bieu_do"])
 def test_khoi_cau_hinh_bang_null_phat_loi_cau_hinh(khoa_lon: str) -> None:
     """Dat bat ky khoi cau hinh nao thanh null phai phat LoiCauHinh kem ten khoa."""
     du_lieu = tao_du_lieu_hop_le()
@@ -223,9 +221,7 @@ def test_lam_sach_khoa_moi_va_ksi_mau_thuan_phat_loi_cau_hinh(
             r"khoa ghep",
         ),
         (
-            lambda d: d["lam_sach"]["cot_ghep"]["phuong_tien"].append(
-                "crash_record_id"
-            ),
+            lambda d: d["lam_sach"]["cot_ghep"]["phuong_tien"].append("crash_record_id"),
             r"giao nhau|trung ten",
         ),
         (
@@ -265,9 +261,7 @@ def test_cot_ghep_va_kieu_cot_dau_ra_khong_hop_le_phat_loi_cau_hinh(
         ("nhom_nguoi_ap_dung_doi_xe", [123]),
     ],
 )
-def test_phan_tich_khoa_phan_nhom_moi_sai_phat_loi_cau_hinh(
-    khoa: str, gia_tri_sai: Any
-) -> None:
+def test_phan_tich_khoa_phan_nhom_moi_sai_phat_loi_cau_hinh(khoa: str, gia_tri_sai: Any) -> None:
     """Bon khoa phan nhom moi trong phan_tich phai dung kieu va khong rong."""
     du_lieu = tao_du_lieu_hop_le()
     du_lieu["phan_tich"][khoa] = gia_tri_sai
@@ -320,9 +314,7 @@ def test_phan_tich_khoa_phan_nhom_moi_sai_phat_loi_cau_hinh(
         ),
     ],
 )
-def test_phan_tich_khoa_so_sanh_sai_phat_loi_cau_hinh(
-    sua_du_lieu: Any, mau_loi: str
-) -> None:
+def test_phan_tich_khoa_so_sanh_sai_phat_loi_cau_hinh(sua_du_lieu: Any, mau_loi: str) -> None:
     """Ba khoa *_so_sanh trong phan_tich phai du vai tro, dung nhom va phan biet."""
     du_lieu = tao_du_lieu_hop_le()
     sua_du_lieu(du_lieu)
@@ -401,9 +393,7 @@ def test_cot_bat_buoc_phan_nhom_thieu_tung_cot_phat_loi_cau_hinh(
         ),
     ],
 )
-def test_drive_sha256_khong_hop_le_phat_loi_cau_hinh(
-    sua_du_lieu: Any, mau_loi: str
-) -> None:
+def test_drive_sha256_khong_hop_le_phat_loi_cau_hinh(sua_du_lieu: Any, mau_loi: str) -> None:
     """Khoi drive.sha256 phai dung ten bang va la chuoi hex 64 ky tu."""
     du_lieu = tao_du_lieu_hop_le()
     sua_du_lieu(du_lieu)

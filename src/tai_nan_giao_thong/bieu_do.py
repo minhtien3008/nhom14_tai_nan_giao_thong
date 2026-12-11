@@ -48,16 +48,18 @@ class BieuDo(ABC):
     def _gia_tri(dong: pd.Series | None) -> tuple[float, str]:
         if dong is None or dong["so_nguoi"] == 0 or pd.isna(dong["ty_le_ksi_pct"]):
             return float("nan"), "NA"
-        nhan = f'{int(dong["so_ksi"])}/{int(dong["so_nguoi"])}'
+        nhan = f"{int(dong['so_ksi'])}/{int(dong['so_nguoi'])}"
         if not bool(dong["du_nguong"]):
             nhan += "*"
         return float(dong["ty_le_ksi_pct"]), nhan
+
     @classmethod
     def _gia_tri_cot_chinh(cls, dong: pd.Series | None) -> tuple[float, str]:
         ty_le, nhan = cls._gia_tri(dong)
         if dong is None or not bool(dong["du_nguong"]):
             return float("nan"), nhan
         return ty_le, nhan
+
     @staticmethod
     def _dinh_dang_truc(truc: Axes, tieu_de: str, nhan_y: str) -> None:
         truc.set_title(tieu_de)
@@ -69,9 +71,12 @@ class BieuDo(ABC):
     def _ghi_chu(self, truc: Axes, noi_dung: str) -> None:
         nguong = self.cau_hinh["phan_tich"]["so_nguoi_toi_thieu"]
         truc.text(
-            0, -0.23,
+            0,
+            -0.23,
             f"{noi_dung}\n*: ô dưới {nguong} người. NA: không có tỷ lệ xác định.",
-            transform=truc.transAxes, fontsize=8, va="top",
+            transform=truc.transAxes,
+            fontsize=8,
+            va="top",
         )
 
     @abstractmethod
@@ -141,13 +146,14 @@ class BieuDoKsiTheoAnhSang(BieuDo):
         tran_y = max(1.0, max(cac_ty_le, default=0)) * 1.25
         for x, y, nhan in cac_nhan:
             truc.text(
-                x, (0 if pd.isna(y) else y) + tran_y * 0.025,
-                nhan, ha="center", fontsize=9,
+                x,
+                (0 if pd.isna(y) else y) + tran_y * 0.025,
+                nhan,
+                ha="center",
+                fontsize=9,
             )
         nam = self.cau_hinh["nam"]
-        self._dinh_dang_truc(
-            truc, f"Tỷ lệ KSI theo nhóm người và ánh sáng, {nam}", "Tỷ lệ KSI (%)"
-        )
+        self._dinh_dang_truc(truc, f"Tỷ lệ KSI theo nhóm người và ánh sáng, {nam}", "Tỷ lệ KSI (%)")
         truc.set_ylim(0, tran_y)
         truc.set_xticks(range(len(cac_nhom)), [ten for _, ten, _ in cac_nhom])
         truc.set_xlabel("Nhóm người")
@@ -165,14 +171,14 @@ class BieuDoKsiTheoDoiXe(BieuDo):
         bang = super()._tong_hop(bo_phan_tich, df)
         nguoi = bo_phan_tich.bo_phan_nhom.phan_nhom(df)
         quy_tac = bo_phan_tich.cau_hinh["phan_tich"]
-        tren_xe_con = (
-            nguoi["nhom_nguoi"].isin(quy_tac["nhom_nguoi_ap_dung_doi_xe"])
-            & nguoi["loai_xe"].isin(quy_tac["loai_xe_con"])
-        )
+        tren_xe_con = nguoi["nhom_nguoi"].isin(quy_tac["nhom_nguoi_ap_dung_doi_xe"]) & nguoi[
+            "loai_xe"
+        ].isin(quy_tac["loai_xe_con"])
         ksi = nguoi.loc[tren_xe_con, "la_ksi"]
         # Muc chung gom ca nguoi thieu nam xe; khong lay trung binh cac ty le.
         bang.attrs["tham_chieu_xe_con"] = {
-            "so_nguoi": int(ksi.count()), "so_ksi": int(ksi.sum()),
+            "so_nguoi": int(ksi.count()),
+            "so_ksi": int(ksi.sum()),
         }
         return bang
 
@@ -211,15 +217,20 @@ class BieuDoKsiTheoDoiXe(BieuDo):
             cac_ty_le.append(ty_le_chung)
             dau = "*" if n < self.cau_hinh["phan_tich"]["so_nguoi_toi_thieu"] else ""
             truc.axhline(
-                ty_le_chung, color="#555555", linestyle="--",
+                ty_le_chung,
+                color="#555555",
+                linestyle="--",
                 label=f"Mức chung xe con: {ty_le_chung:.2f}%{dau}",
             )
 
         tran_y = max(1.0, max(cac_ty_le, default=0)) * 1.25
         for i, (y, chu) in enumerate(zip(gia_tri, nhan)):
             truc.text(
-                i, (0 if pd.isna(y) else y) + tran_y * 0.025,
-                chu, ha="center", fontsize=9,
+                i,
+                (0 if pd.isna(y) else y) + tran_y * 0.025,
+                chu,
+                ha="center",
+                fontsize=9,
             )
         self._dinh_dang_truc(truc, "Tỷ lệ KSI theo tuổi xe con", "Tỷ lệ KSI (%)")
         truc.set_ylim(0, tran_y)
@@ -227,8 +238,8 @@ class BieuDoKsiTheoDoiXe(BieuDo):
         truc.set_xlabel("Tuổi xe (năm)")
         truc.legend()
         self._ghi_chu(
-            truc, "Nhãn: số KSI/số người biết mức thương tật. "
-            "Mức chung gồm cả người thiếu năm xe.",
+            truc,
+            "Nhãn: số KSI/số người biết mức thương tật. Mức chung gồm cả người thiếu năm xe.",
         )
 
 
@@ -288,15 +299,21 @@ class BieuDoKsiTheoGio(BieuDo):
         truc_so_nguoi.legend()
         if not cac_ty_le:
             truc_ty_le.text(
-                0.5, 0.5, "Không có tỷ lệ xác định theo giờ",
-                transform=truc_ty_le.transAxes, ha="center",
+                0.5,
+                0.5,
+                "Không có tỷ lệ xác định theo giờ",
+                transform=truc_ty_le.transAxes,
+                ha="center",
             )
         nguong = self.cau_hinh["phan_tich"]["so_nguoi_toi_thieu"]
         truc_so_nguoi.text(
-            0, -0.24,
+            0,
+            -0.24,
             f"Dấu x: ô dưới {nguong} người, không nối vào đường so sánh chính.\n"
             "Ô không có tỷ lệ để trống. Người thiếu giờ không đưa vào hai ô.",
-            transform=truc_so_nguoi.transAxes, fontsize=8, va="top",
+            transform=truc_so_nguoi.transAxes,
+            fontsize=8,
+            va="top",
         )
 
 
@@ -355,7 +372,8 @@ class BoVeBieuDo:
         if ten_sai:
             raise LoiDoAn(f"Ten bieu do khong duoc ho tro: {ten_sai}")
         return cls(
-            BoPhanTich(cau_hinh), [theo_ten[ten](cau_hinh) for ten in cac_ten],
+            BoPhanTich(cau_hinh),
+            [theo_ten[ten](cau_hinh) for ten in cac_ten],
             dpi=cau_hinh["bieu_do"]["dpi"],
         )
 
@@ -378,8 +396,7 @@ class BoVeBieuDo:
         if nguoi_ghep.empty:
             raise BangRongError("Bang nguoi de ve bieu do khong co dong.")
         cac_bang = [
-            bieu_do._tong_hop(self.bo_phan_tich, nguoi_ghep)
-            for bieu_do in self.danh_sach_bieu_do
+            bieu_do._tong_hop(self.bo_phan_tich, nguoi_ghep) for bieu_do in self.danh_sach_bieu_do
         ]
         thu_muc = Path(thu_muc_ra)
         thu_muc.mkdir(parents=True, exist_ok=True)

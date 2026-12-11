@@ -1,5 +1,6 @@
 """Lop truu tuong va cac lop ngoai le dung chung."""
 
+import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -8,6 +9,8 @@ import pandas as pd
 
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
+
+logger = logging.getLogger(__name__)
 
 
 class LoiDoAn(Exception):
@@ -83,9 +86,7 @@ class NguonDuLieu(ABC):
         """
         # 1. Kiem tra thu muc va gom danh sach tep.
         if not self.thu_muc.exists() or not self.thu_muc.is_dir():
-            raise LoiNguonDuLieu(
-                f"Loi thu muc khong ton tai hoac sai kieu du lieu: {self.thu_muc}"
-            )
+            raise LoiNguonDuLieu(f"Loi thu muc khong ton tai hoac sai kieu du lieu: {self.thu_muc}")
         danh_sach = sorted(p for p in self.thu_muc.glob("*.csv") if p.is_file())
         if not danh_sach:
             raise LoiNguonDuLieu(f"Loi thu muc khong the kiem tra: {self.thu_muc}")
@@ -100,10 +101,7 @@ class NguonDuLieu(ABC):
 
         if self.cot_bat_buoc:
             ds_cot_bat_buoc: tuple[str, ...] = tuple(self.cot_bat_buoc)
-        elif (
-            "cot_bat_buoc" in self.cau_hinh
-            and self.ten_bang in self.cau_hinh["cot_bat_buoc"]
-        ):
+        elif "cot_bat_buoc" in self.cau_hinh and self.ten_bang in self.cau_hinh["cot_bat_buoc"]:
             ds_cot_bat_buoc = tuple(self.cau_hinh["cot_bat_buoc"][self.ten_bang])
         else:
             ds_cot_bat_buoc = ()
@@ -146,8 +144,7 @@ class NguonDuLieu(ABC):
             cot_thieu = tap_cot_yeu_cau - set(bang.columns)
             if cot_thieu:
                 raise ThieuCotError(
-                    f"Bang '{self.ten_bang}' thieu cac cot {sorted(cot_thieu)} "
-                    f"trong tep '{tep}'."
+                    f"Bang '{self.ten_bang}' thieu cac cot {sorted(cot_thieu)} trong tep '{tep}'."
                 )
 
             if ds_cot_can_doc is None:
@@ -155,11 +152,10 @@ class NguonDuLieu(ABC):
                     cot_trang_dau = tuple(bang.columns)
                 elif set(bang.columns) != set(cot_trang_dau):
                     lech = sorted(set(cot_trang_dau) ^ set(bang.columns))
-                    raise ThieuCotError(
-                        f"Tep '{tep}' lech cau truc cot {lech} so voi trang dau."
-                    )
+                    raise ThieuCotError(f"Tep '{tep}' lech cau truc cot {lech} so voi trang dau.")
 
             cac_trang.append(bang)
+            logger.info("Da doc %s: %d dong", tep, len(bang))
 
         bang_tong = pd.concat(cac_trang, ignore_index=True)
 
@@ -176,7 +172,5 @@ class NguonDuLieu(ABC):
 
     def __repr__(self) -> str:
         """Tra ve chuoi mo ta nguon du lieu kem duong dan va so dong."""
-        chuoi = (
-            f"{type(self).__name__}('{self.thu_muc.as_posix()}', {self._so_dong} dong)"
-        )
+        chuoi = f"{type(self).__name__}('{self.thu_muc.as_posix()}', {self._so_dong} dong)"
         return chuoi

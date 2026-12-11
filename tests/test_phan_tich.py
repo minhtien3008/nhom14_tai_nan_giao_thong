@@ -211,18 +211,14 @@ def test_tong_hop_theo_nhom_va_anh_sang(bang_tong_hop: pd.DataFrame) -> None:
     assert ket_qua["so_ksi"].tolist() == [0, 1, 2, 0]
     # Nhom dem co 2 dong nhung chi 1 nguoi biet muc thuong, nen chua du nguong 2.
     assert ket_qua["du_nguong"].tolist() == [False, True, True, False]
-    assert ket_qua["ty_le_ksi_pct"].iloc[:3].tolist() == pytest.approx(
-        [0.0, 50.0, 100.0]
-    )
+    assert ket_qua["ty_le_ksi_pct"].iloc[:3].tolist() == pytest.approx([0.0, 50.0, 100.0])
     assert pd.isna(ket_qua["ty_le_ksi_pct"].iloc[3])
     pd.testing.assert_frame_equal(bang_tong_hop, truoc)
 
 
 def test_tong_hop_muc_thuong_toan_thieu(bang_tong_hop: pd.DataFrame) -> None:
     """Nhom toan NA co hai so dem bang 0 va ty le NA."""
-    bang_tong_hop["la_ksi"] = pd.Series(
-        pd.NA, index=bang_tong_hop.index, dtype="boolean"
-    )
+    bang_tong_hop["la_ksi"] = pd.Series(pd.NA, index=bang_tong_hop.index, dtype="boolean")
 
     ket_qua = tong_hop(bang_tong_hop, ["nhom_nguoi", "nhom_anh_sang"])
 
@@ -349,17 +345,13 @@ def test_tra_loi_cau_hoi_duoi_nguong(cau_hinh_mau: CauHinh) -> None:
     )
     ket_qua = tra_loi_cau_hoi(bang)
 
-    cac_chi_so = [
-        gia_tri for khoa, gia_tri in ket_qua.items() if not khoa.startswith("so_nguoi_")
-    ]
+    cac_chi_so = [gia_tri for khoa, gia_tri in ket_qua.items() if not khoa.startswith("so_nguoi_")]
     assert len(cac_chi_so) == 10
     assert all(gia_tri == "khong_du_du_lieu" for gia_tri in cac_chi_so)
     assert ket_qua["so_nguoi_thieu_muc_thuong"] == 1
 
 
-def test_tra_loi_cau_hoi_thieu_nhom(
-    cau_hinh_mau: CauHinh, bang_tra_loi: pd.DataFrame
-) -> None:
+def test_tra_loi_cau_hoi_thieu_nhom(cau_hinh_mau: CauHinh, bang_tra_loi: pd.DataFrame) -> None:
     """Thieu xe dap va xe cu van giu duoc ket qua cua cac nhom con lai."""
     khong_phai_xe_dap = bang_tra_loi["loai_nguoi"].ne("BICYCLE")
     khong_phai_xe_cu = bang_tra_loi["nam_xe"].ne(cau_hinh_mau["nam"] - 15).fillna(True)
@@ -452,10 +444,7 @@ def test_tra_loi_cau_hoi_khop_so_tinh_tay() -> None:
     cau_hinh = CauHinh.tu_tep(goc / "cau_hinh.yaml")
 
     # Nap du ba bang bang cau hinh that.
-    tho = {
-        ten: nap_du_lieu(thu_muc / ten, cau_hinh)
-        for ten in ["va_cham", "phuong_tien", "nguoi"]
-    }
+    tho = {ten: nap_du_lieu(thu_muc / ten, cau_hinh) for ten in ["va_cham", "phuong_tien", "nguoi"]}
     cac_bo = {
         "va_cham": BoLamSachVaCham(cau_hinh),
         "phuong_tien": BoLamSachPhuongTien(
@@ -471,10 +460,7 @@ def test_tra_loi_cau_hoi_khop_so_tinh_tay() -> None:
         sach[ten] = bo.lam_sach(tho[ten])
         assert len(tho[ten]) == dap_so["so_dong_tho"][ten]
         assert len(sach[ten]) == dap_so["so_dong_sach"][ten]
-        assert (
-            bo_thong_ke.thong_ke(tho[ten], sach[ten])
-            == (dap_so["thong_ke_lam_sach"][ten])
-        )
+        assert bo_thong_ke.thong_ke(tho[ten], sach[ten]) == (dap_so["thong_ke_lam_sach"][ten])
 
     # Ghep nguoi voi vu va xe.
     bo_ghep = BoGhepNguon(cau_hinh)

@@ -63,9 +63,7 @@ def _cau_hinh_thu(tmp_path: Path) -> CauHinh:
         | set(du_lieu["lam_sach"]["cot_ghep"]["nguoi"])
     )
     du_lieu["lam_sach"]["kieu_cot_dau_ra"] = {
-        cot: kieu
-        for cot, kieu in du_lieu["lam_sach"]["kieu_cot_dau_ra"].items()
-        if cot in hop_cot
+        cot: kieu for cot, kieu in du_lieu["lam_sach"]["kieu_cot_dau_ra"].items() if cot in hop_cot
     }
     return CauHinh(du_lieu)
 
@@ -80,8 +78,7 @@ def test_nap_du_lieu_noi_du_trang(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (thu_muc / "trang_002.csv").write_text(
-        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
-        "R3,2024-01-03,DAYLIGHT,C\n",
+        "crash_record_id,crash_date,lighting_condition,cot_thua\nR3,2024-01-03,DAYLIGHT,C\n",
         encoding="utf-8",
     )
 
@@ -159,8 +156,7 @@ def test_tai_du_lieu_tu_drive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     du_lieu = copy.deepcopy(_cau_hinh_thu(tmp_path)._du_lieu)
     du_lieu["drive"] = {"ma_tep": {"va_cham": "ID_VC"}}
     noi_dung_goc = (
-        "crash_record_id,crash_date,lighting_condition,cot_thua\n"
-        "R1,2024-01-01,DAYLIGHT,BO_DI\n"
+        "crash_record_id,crash_date,lighting_condition,cot_thua\nR1,2024-01-01,DAYLIGHT,BO_DI\n"
     )
 
     monkeypatch.setattr(
@@ -236,9 +232,7 @@ def test_tai_du_lieu_drive_doi_sha256_hoac_hong_tep_tu_tai_lai_day_du(
 ) -> None:
     """Tai nhieu trang Drive, doi chieu SHA-256 tung trang va tai lai khi doi."""
     trang_1 = "crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\n"
-    trang_2_v1 = (
-        "crash_record_id,crash_date,lighting_condition\nR2,2024-02-02,DARKNESS\n"
-    )
+    trang_2_v1 = "crash_record_id,crash_date,lighting_condition\nR2,2024-02-02,DARKNESS\n"
     trang_2_v2 = (
         "crash_record_id,crash_date,lighting_condition\n"
         "R2,2024-02-02,DARKNESS\n"
@@ -275,9 +269,7 @@ def test_tai_du_lieu_drive_doi_sha256_hoac_hong_tep_tu_tai_lai_day_du(
     assert list(nap_du_lieu(ds_1[0].parent, ch_1)["crash_record_id"]) == ["R1", "R2"]
 
     danh_muc_1 = json.loads(
-        (bo_tai_1.thu_muc_tho / "va_cham" / BoTaiDuLieu.TEN_DANH_MUC).read_text(
-            encoding="utf-8"
-        )
+        (bo_tai_1.thu_muc_tho / "va_cham" / BoTaiDuLieu.TEN_DANH_MUC).read_text(encoding="utf-8")
     )
     assert danh_muc_1["sha256_drive"] == [bam_1, bam_2_v1]
     assert set(danh_muc_1["sha256_tep"]) == {"trang_001.csv", "trang_002.csv"}

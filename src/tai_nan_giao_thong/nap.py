@@ -213,7 +213,7 @@ class BoTaiDuLieu:
 
     def _nguon_mac_dinh(self, ten_bang: str) -> str:
         """Xac dinh nguon tai mac dinh ('drive' neu co ma_tep, nguoc lai 'api')."""
-        return "drive" if self._lay_ma_drive(ten_bang) is not None else "api"
+        return "drive" if self._lay_ds_ma_drive(ten_bang) is not None else "api"
 
     def _lay_bo_dem_hop_le(
         self, ten_bang: str, nguon: str | None = None
@@ -230,24 +230,6 @@ class BoTaiDuLieu:
         if not isinstance(du_lieu, dict) or du_lieu.get("bang") != ten_bang:
             return None
 
-        nguon_can = nguon if nguon is not None else self._nguon_mac_dinh(ten_bang)
-        if du_lieu.get("nguon") != nguon_can:
-            return None
-
-        if nguon_can == "drive":
-            if du_lieu.get("ma_tep") != self._lay_ma_drive(ten_bang):
-                return None
-            sha256_mong_doi = self._lay_sha256_drive(ten_bang)
-            if (
-                sha256_mong_doi is not None
-                and du_lieu.get("sha256_drive") != sha256_mong_doi
-            ):
-                return None
-        elif nguon_can == "api" and du_lieu.get("cot_tai") != list(
-            self.cau_hinh["cot_tai"][ten_bang]
-        ):
-            return None
-
         cac_tep = du_lieu.get("cac_tep")
         sha256_tep = du_lieu.get("sha256_tep")
         if (
@@ -256,6 +238,34 @@ class BoTaiDuLieu:
             or not all(isinstance(ten, str) and ten for ten in cac_tep)
             or not isinstance(sha256_tep, dict)
             or set(sha256_tep) != set(cac_tep)
+        ):
+            return None
+
+        nguon_can = nguon if nguon is not None else self._nguon_mac_dinh(ten_bang)
+        nguon_luu = du_lieu.get("nguon")
+        if nguon_can == "drive":
+            ds_sha256_mong_doi = self._lay_ds_sha256_drive(ten_bang)
+            if nguon_luu == "drive":
+                if du_lieu.get("ma_tep") != self._lay_ds_ma_drive(ten_bang):
+                    return None
+                if (
+                    ds_sha256_mong_doi is not None
+                    and du_lieu.get("sha256_drive") != ds_sha256_mong_doi
+                ):
+                    return None
+            elif (
+                nguon is None
+                and nguon_luu == "api"
+                and ds_sha256_mong_doi is not None
+                and [str(sha256_tep.get(ten, "")).lower() for ten in cac_tep]
+                == ds_sha256_mong_doi
+            ):
+                pass
+            else:
+                return None
+        elif nguon_can == "api" and (
+            nguon_luu != "api"
+            or du_lieu.get("cot_tai") != list(self.cau_hinh["cot_tai"][ten_bang])
         ):
             return None
 
@@ -282,8 +292,8 @@ class BoTaiDuLieu:
         nguon: str,
         danh_sach_tep: list[Path],
         *,
-        ma_tep: str | None = None,
-        sha256_drive: str | None = None,
+        ma_tep: list[str] | None = None,
+        sha256_drive: list[str] | None = None,
         cot_tai: list[str] | None = None,
     ) -> None:
         """Ghi tep danh muc _hoan_tat.json kem ma bam SHA-256 cua tung tep."""
@@ -302,80 +312,128 @@ class BoTaiDuLieu:
         noi_dung = json.dumps(du_lieu_danh_muc, indent=2)
         cls._ghi_tep_an_toan(thu_muc_bang / cls.TEN_DANH_MUC, noi_dung)
 
-    def _lay_ma_drive(self, ten_bang: str) -> str | None:
-        """Lay ma tep Google Drive hop le cua bang (bo qua chuoi giu cho '<...>')."""
+    @staticmethod
+    def _chuan_hoa_ds_chuoi_drive(
+        gia_tri: object, *, chu_thuong: bool = False
+    ) -> list[str] | None:
+        """Chuan hoa gia tri ma_tep/sha256 (chuoi hoac danh sach) ve list[str]."""
+        if isinstance(gia_tri, str):
+            ds_tho = [gia_tri]
+        elif isinstance(gia_tri, list) and gia_tri:
+            if not all(isinstance(muc, str) for muc in gia_tri):
+                return None
+            ds_tho = gia_tri
+        else:
+            return None
+
+        ket_qua: list[str] = []
+        for muc in ds_tho:
+            sach = muc.strip()
+            if not sach or (sach.startswith("<") and sach.endswith(">")):
+                return None
+            ket_qua.append(sach.lower() if chu_thuong else sach)
+        return ket_qua
+
+    def _lay_ds_ma_drive(self, ten_bang: str) -> list[str] | None:
+        """Lay danh sach ma tep Google Drive hop le cua mot bang."""
         khoi_drive = self.cau_hinh.lay("drive")
         ma_tep_dict = khoi_drive.get("ma_tep") if isinstance(khoi_drive, dict) else None
-        ma_tep = ma_tep_dict.get(ten_bang) if isinstance(ma_tep_dict, dict) else None
-        if not isinstance(ma_tep, str):
-            return None
-        ma_sach = ma_tep.strip()
-        if not ma_sach or (ma_sach.startswith("<") and ma_sach.endswith(">")):
-            return None
-        return ma_sach
+        gia_tri = ma_tep_dict.get(ten_bang) if isinstance(ma_tep_dict, dict) else None
+        return self._chuan_hoa_ds_chuoi_drive(gia_tri)
 
-    def _lay_sha256_drive(self, ten_bang: str) -> str | None:
-        """Lay ma bam SHA-256 mong doi cua tep Google Drive (neu co cau hinh)."""
+    def _lay_ds_sha256_drive(self, ten_bang: str) -> list[str] | None:
+        """Lay danh sach ma bam SHA-256 mong doi cua cac trang Google Drive."""
         khoi_drive = self.cau_hinh.lay("drive")
         bam_dict = khoi_drive.get("sha256") if isinstance(khoi_drive, dict) else None
-        ma_bam = bam_dict.get(ten_bang) if isinstance(bam_dict, dict) else None
-        if not isinstance(ma_bam, str):
-            return None
-        ma_sach = ma_bam.strip().lower()
-        if not ma_sach:
-            return None
-        return ma_sach
+        gia_tri = bam_dict.get(ten_bang) if isinstance(bam_dict, dict) else None
+        return self._chuan_hoa_ds_chuoi_drive(gia_tri, chu_thuong=True)
 
     def _tai_tu_drive(self, ten_bang: str, thu_muc_bang: Path) -> list[Path]:
-        """Tai thang tep CSV tu Google Drive, doi chieu SHA-256 va luu nguyen ban."""
-        ma_tep = self._lay_ma_drive(ten_bang)
-        if ma_tep is None:
+        """Tai danh sach trang CSV tu Google Drive, doi chieu SHA-256 tung trang."""
+        ds_ma_tep = self._lay_ds_ma_drive(ten_bang)
+        if ds_ma_tep is None:
             raise LoiNguonDuLieu(
                 f"Chua cau hinh 'drive.ma_tep.{ten_bang}' hop le trong cau hinh."
             )
-        self._xoa_bo_dem_cu(thu_muc_bang)
+        ds_sha256_mong_doi = self._lay_ds_sha256_drive(ten_bang)
+        if ds_sha256_mong_doi is not None and len(ds_sha256_mong_doi) != len(ds_ma_tep):
+            raise LoiNguonDuLieu(
+                f"So luong 'drive.ma_tep.{ten_bang}' va 'drive.sha256.{ten_bang}' "
+                "khong khop."
+            )
+
+        ten_hop_le = {
+            f"trang_{so_trang:03d}.csv" for so_trang in range(1, len(ds_ma_tep) + 1)
+        }
+        for tep in thu_muc_bang.iterdir():
+            if tep.is_file() and (
+                tep.suffix == ".part"
+                or (tep.suffix == ".csv" and tep.name not in ten_hop_le)
+            ):
+                tep.unlink(missing_ok=True)
 
         url_drive = "https://drive.usercontent.google.com/download"
-        params: dict[str, str | int] = {
-            "id": ma_tep,
-            "export": "download",
-            "confirm": "t",
-        }
-        noi_dung = self._goi_api(url_drive, params)
-        so_dong = self._dem_dong_du_lieu(noi_dung, url_drive)
-        if so_dong == 0:
-            raise LoiNguonDuLieu(
-                f"Tep Google Drive cua bang '{ten_bang}' khong co dong du lieu nao."
-            )
+        tap_cot_tai = set(self.cau_hinh["cot_tai"][ten_bang])
+        danh_sach_tep: list[Path] = []
+        ds_sha256_thuc_te: list[str] = []
 
-        sha256_thuc_te = self._tinh_sha256_chuoi(noi_dung)
-        sha256_mong_doi = self._lay_sha256_drive(ten_bang)
-        if sha256_mong_doi is not None and sha256_thuc_te != sha256_mong_doi:
-            raise LoiNguonDuLieu(
-                f"Ma bam SHA-256 cua tep Google Drive bang '{ten_bang}' khong khop "
-                f"(mong doi {sha256_mong_doi}, nhan duoc {sha256_thuc_te})."
+        for so_trang, ma_tep in enumerate(ds_ma_tep, start=1):
+            tep_dich = thu_muc_bang / f"trang_{so_trang:03d}.csv"
+            sha256_mong_doi = (
+                ds_sha256_mong_doi[so_trang - 1]
+                if ds_sha256_mong_doi is not None
+                else None
             )
+            if (
+                tep_dich.is_file()
+                and sha256_mong_doi is not None
+                and self._tinh_sha256_tep(tep_dich) == sha256_mong_doi
+            ):
+                danh_sach_tep.append(tep_dich)
+                ds_sha256_thuc_te.append(sha256_mong_doi)
+                continue
 
-        cot_thieu = set(self.cau_hinh["cot_tai"][ten_bang]) - set(
-            self._lay_tieu_de_csv(noi_dung)
-        )
-        if cot_thieu:
-            raise ThieuCotError(
-                f"Tep Google Drive cua bang '{ten_bang}' thieu cac cot: "
-                f"{sorted(cot_thieu)}"
-            )
+            params: dict[str, str | int] = {
+                "id": ma_tep,
+                "export": "download",
+                "confirm": "t",
+            }
+            noi_dung = self._goi_api(url_drive, params)
+            so_dong = self._dem_dong_du_lieu(noi_dung, url_drive)
+            if so_dong == 0:
+                raise LoiNguonDuLieu(
+                    f"Tep Google Drive trang {so_trang} cua bang '{ten_bang}' "
+                    "khong co dong du lieu nao."
+                )
 
-        tep_dich = thu_muc_bang / "trang_001.csv"
-        self._ghi_tep_an_toan(tep_dich, noi_dung)
+            sha256_thuc_te = self._tinh_sha256_chuoi(noi_dung)
+            if sha256_mong_doi is not None and sha256_thuc_te != sha256_mong_doi:
+                raise LoiNguonDuLieu(
+                    f"Ma bam SHA-256 cua tep Google Drive bang '{ten_bang}' "
+                    f"(trang {so_trang}) khong khop (mong doi {sha256_mong_doi}, "
+                    f"nhan duoc {sha256_thuc_te})."
+                )
+
+            cot_thieu = tap_cot_tai - set(self._lay_tieu_de_csv(noi_dung))
+            if cot_thieu:
+                raise ThieuCotError(
+                    f"Tep Google Drive bang '{ten_bang}' (trang {so_trang}) "
+                    f"thieu cac cot: {sorted(cot_thieu)}"
+                )
+
+            self._ghi_tep_an_toan(tep_dich, noi_dung)
+            danh_sach_tep.append(tep_dich)
+            ds_sha256_thuc_te.append(sha256_thuc_te)
+
         self._ghi_danh_muc(
             thu_muc_bang,
             ten_bang,
             "drive",
-            [tep_dich],
-            ma_tep=ma_tep,
-            sha256_drive=sha256_thuc_te,
+            danh_sach_tep,
+            ma_tep=ds_ma_tep,
+            sha256_drive=ds_sha256_thuc_te,
         )
-        return [tep_dich]
+        return danh_sach_tep
 
     def _tai_tu_api(self, ten_bang: str, thu_muc_bang: Path) -> list[Path]:
         """Tai cac cot trong cot_tai cua mot bang qua API Socrata ($select)."""

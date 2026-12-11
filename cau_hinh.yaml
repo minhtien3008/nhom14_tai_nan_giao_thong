@@ -3,7 +3,11 @@ nhom: "14"
 thanh_vien: ["24280035", "24280108", "24280014", "24280075"]
 seed: 20262
 nam: 2024
-
+cau_hoi: >-
+  Năm 2024 ở Chicago, tỷ lệ KSI chênh bao nhiêu điểm phần trăm
+  giữa ban đêm và ban ngày theo nhóm người? Riêng người trên
+  xe con, xe từ 15 năm tuổi trở lên có tỷ lệ KSI gấp bao nhiêu
+  lần xe dưới 5 năm tuổi?
 # 1. Duong dan tuong doi tinh tu thu muc goc du an
 duong_dan:
   thu_muc_tho: "data/raw/chicago"
@@ -325,13 +329,39 @@ bieu_do:
     - "h2_ksi_theo_doi_xe.png"
     - "h3_ksi_theo_gio.png"
 
-#7. Phan drive 
+# 7. Phan drive
 drive:
   ma_tep:
-    va_cham: "1Falsq7KzfYAzwSIs7ZVi0Hw_OqKuK-Wo"
-    phuong_tien: "1afTjASMij5wrTJqg3O8zfWHphy15c0Uz"
-    nguoi: "1E6m0fZRQSCZ0AFjImNAQLOKm4ymJXA9M"
+    va_cham:
+      - "1uZBopf9Bk01FQ2bUUW-qzL6LXRVQjl6h"
+      - "1_QRxsEAfyWtOzpLwlOgiZquVWvDSbCWV"
+      - "1bXrWsocsMpJKzQi5FJBl-MOHzxE-VAhn"
+    phuong_tien:
+      - "1HsZarldJ6mLXVzAjlCpr2bfygWAWSnmB"
+      - "17nUWukamrHtIE1UvsVloy1GwPeRqiQxc"
+      - "1aO-XRkWJjjqTsNzT8kxjkm6FFT9lpr9_"
+      - "1WtvmI6P6StAtToGtAEbKsrnKCEEVUIN-"
+      - "1g71OHkt0GdgPoUZ_PFfqZrcK1H1AnkEH"
+    nguoi:
+      - "1bY-qbyy9He9GbfNFddINkvQukUX-F5Tk"
+      - "16kTLt-tHH-RuLCRLchxM1ZbmXj8BirRK"
+      - "1SGx1WMSbFm_ZINszMo5q9mZyEP0NnygY"
+      - "18SzMtFgRZvXtJnrIB8aBn2aR-hQHjc6n"
+      - "1TZbYTX1BbYNkZcJ0jbPNqVtRgcafTqFW"
   sha256:
-    va_cham: "be27a5d454e7131d3c07f43a02e923f0e4f7468a90943342ebc7cc08145f095a"
-    phuong_tien: "a36ec3f98e2cc18556afff390e240850a9ede4720017b17c376b27245295da19"
-    nguoi: "588fae6e6b3e312f6c1f1b9f1691b0be7e510d386bd9326d90cf1f62ae8e9d2c"
+    va_cham:
+      - "70b17d48fdc9dc53823d2e22f75729058bd33c534e4c94d0de90da44f42c55c8"
+      - "534545faf46a219a335c101cd47687dcf37b90339785eaa9fc857d55880b1f8b"
+      - "acece535a604b9401a6a5a8cbb1af33a605f04823502e402235597d9303bb841"
+    phuong_tien:
+      - "96dee70dbfc9b90bf6e36d227845b6f7926455176ee1fbb8634bbd79304dab68"
+      - "a6c76698750928b50646f6dd441e568c171a6370642cc531dc069e126e1e4401"
+      - "66aeb63f9e51acf4e6840af3e19a9fc6cfd6f7ea42bb62e875d9e7d8c8f984b1"
+      - "6554f16cd5b64843920e643852ef16e19ba72d18603c4d0cc3f11a4891e4f199"
+      - "673559db8d85b98c8e97165b8a23d45b80425530b98167c4b84df61b6599abbe"
+    nguoi:
+      - "0811b7ecaf93dfd41f98b7f084ec501e5be2be37abf5dbc18fe28c962d3eba18"
+      - "b878c253a1a439cd67953a12e5643fd1da27517d11289fb07e3202d9c494db74"
+      - "21ecd8d4aebc50d392d19d2ee682b966e89b616cdf928fd58173043c2e71b970"
+      - "3ed58991a91a5f750c391e7ee8a2e2a6fe4ebb03f136592b95f2afce6adde597"
+      - "1863bee32dddd479bc8cef2f99d4a05f499be75a2c6a4214683b54d1432591b7"

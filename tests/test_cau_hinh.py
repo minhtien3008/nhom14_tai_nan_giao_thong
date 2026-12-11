@@ -24,6 +24,7 @@ def test_cau_hinh_tu_tep_va_truy_xuat_hop_le(tmp_path: Path) -> None:
 
     ch = CauHinh.tu_tep(tep)
     assert ch["nam"] == 2024
+    assert isinstance(ch["cau_hoi"], str) and "KSI" in ch["cau_hoi"]
     assert "api" in ch
     assert "khong_co" not in ch
     assert ch.lay("khong_co", 99) == 99
@@ -390,6 +391,14 @@ def test_cot_bat_buoc_phan_nhom_thieu_tung_cot_phat_loi_cau_hinh(
             lambda d: d["drive"]["sha256"].update(va_cham="g" * 64),
             r"drive\.sha256\.va_cham.*64 ky tu",
         ),
+        (
+            lambda d: d["drive"]["sha256"].update(va_cham=["a" * 64, "123"]),
+            r"drive\.sha256\.va_cham.*64 ky tu",
+        ),
+        (
+            lambda d: d["drive"]["sha256"].update(va_cham=["a" * 64]),
+            r"So luong phan tu",
+        ),
     ],
 )
 def test_drive_sha256_khong_hop_le_phat_loi_cau_hinh(
@@ -399,4 +408,21 @@ def test_drive_sha256_khong_hop_le_phat_loi_cau_hinh(
     du_lieu = tao_du_lieu_hop_le()
     sua_du_lieu(du_lieu)
     with pytest.raises(LoiCauHinh, match=mau_loi):
+        CauHinh(du_lieu)
+
+
+@pytest.mark.parametrize(
+    "sua_du_lieu",
+    [
+        lambda d: d.pop("cau_hoi"),
+        lambda d: d.update(cau_hoi="   "),
+        lambda d: d.update(cau_hoi=None),
+        lambda d: d.update(cau_hoi=2024),
+    ],
+)
+def test_cau_hoi_thieu_hoac_sai_kieu_phat_loi_cau_hinh(sua_du_lieu: Any) -> None:
+    """Khoa cau_hoi phai ton tai va la chuoi khong rong."""
+    du_lieu = tao_du_lieu_hop_le()
+    sua_du_lieu(du_lieu)
+    with pytest.raises(LoiCauHinh, match="cau_hoi"):
         CauHinh(du_lieu)

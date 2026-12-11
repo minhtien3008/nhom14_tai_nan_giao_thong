@@ -72,9 +72,12 @@ class BoLamSach(ABC):
             Bo phuong tien tao o day khong biet xe nao co nguoi tham chieu.
 
         Ngoai le:
+            BangRongError: khi df khong co dong nao.
             ThieuCotError: khi df khong co cot khoa de nhan dien loai bang.
         """
 
+        if len(df) == 0:
+            raise BangRongError("df khong co dong nao")
         bang = cls.nhan_dien_bang(df)
 
         if bang == "nguoi":
@@ -232,6 +235,13 @@ class BoLamSachPhuongTien(BoLamSach):
 
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang xe va cap nhat bang doi chieu cho lan goi hien tai.
+
+        Tham so:
+            df: bang phuong tien tho theo luoc do sau nap.
+
+        Tra ve:
+            Bang moi da lam sach va bo cac dong trung da chon duoc dai dien;
+            nhom chua chon duoc dai dien thi giu nguyen cac dong.
 
         Ngoai le:
             KhoaTrungError: khi khoa nhom trung khong hop le hoac bang sach
@@ -716,10 +726,7 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         CotToanGiaTriThieuError: khi mot cot bat buoc toan gia tri thieu.
         LoiCauHinh: khi khong doc duoc cau hinh mac dinh.
     """
-    if len(df) == 0:
-        raise BangRongError("df khong co dong nao")
-    cau_hinh = CauHinh.mac_dinh()
-    return BoLamSach.cho_bang(df, cau_hinh).lam_sach(df)
+    return BoLamSach.cho_bang(df, CauHinh.mac_dinh()).lam_sach(df)
 
 
 def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:

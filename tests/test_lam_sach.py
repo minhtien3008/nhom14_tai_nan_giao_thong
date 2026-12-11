@@ -1,7 +1,5 @@
 """Kiem thu cho mo-dun lam_sach."""
 
-from pathlib import Path
-
 import pandas as pd
 import pytest
 
@@ -125,46 +123,33 @@ def test_lam_sach_cot_toan_gia_tri_thieu(va_cham_tho):
         lam_sach(va_cham_tho)
 
 
-@pytest.mark.parametrize("ten_bang, so_dong_truoc, so_dong_sau, dap_so", [
+@pytest.mark.parametrize("ten_bang", [
     # Thieu 1 report_type rong, toc do 0 va anh sang UNKNOWN.
     # Toc do co gia tri 2 va ca hai toa do (0, 0) deu sai.
     # Khong co dong trung hay nhan duoc doi.
-    ("va_cham", 22, 22, {
-        "gia_tri_thieu": 3, "ban_ghi_trung": 0,
-        "kieu_sai": 3, "danh_muc_chuan_hoa": 0,
-    }),
+    "va_cham",
     # 40 o rong: 9 vehicle_id, 1 unit_type, 9 vehicle_type, 12 vehicle_year,
     # 9 make. Them 1 vehicle_type UNKNOWN/NA va 2 make UNKNOWN la 43 o thieu.
     # Nam 9999 sai. Bo dong 1828197, giu 1828198 (xe 1741429). Khong doi nhan.
-    ("phuong_tien", 33, 32, {
-        "gia_tri_thieu": 43, "ban_ghi_trung": 1,
-        "kieu_sai": 1, "danh_muc_chuan_hoa": 0,
-    }),
+    "phuong_tien",
     # 31 o rong: 8 vehicle_id, 1 injury_classification, 8 age, 7 city,
     # 7 zipcode. Them 2 sex X la 33 o thieu. Tuoi 0 cua lai xe O1758318 sai.
     # Chi doi CHGO cua O1809169 thanh CHICAGO. Giu moi nguoi rieng biet.
-    ("nguoi", 24, 24, {
-        "gia_tri_thieu": 33, "ban_ghi_trung": 0,
-        "kieu_sai": 1, "danh_muc_chuan_hoa": 1,
-    }),
-], ids=["va_cham", "phuong_tien", "nguoi"])
+    "nguoi",
+])
 def test_thong_ke_lam_sach_khop_so_tinh_tay_tren_csv(
-    ten_bang, so_dong_truoc, so_dong_sau, dap_so,
+    ten_bang, ba_bang_mau_tho, dap_so_tinh_tay,
 ):
-    thu_muc = Path(__file__).resolve().parent / "du_lieu_mau" / ten_bang
-    tep_mau = sorted([thu_muc / "trang_001.csv", thu_muc / "trang_002.csv"])
-    truoc = pd.concat([
-        pd.read_csv(tep, dtype=str, keep_default_na=False, na_values=[""])
-        for tep in tep_mau
-    ], ignore_index=True)
+    truoc = ba_bang_mau_tho[ten_bang]
+    dap_so = dap_so_tinh_tay["thong_ke_lam_sach"][ten_bang]
     truoc_goc = truoc.copy(deep=True)
 
     sau = lam_sach(truoc)
     sau_goc = sau.copy(deep=True)
     ket_qua = thong_ke_lam_sach(truoc, sau)
 
-    assert len(truoc) == so_dong_truoc
-    assert len(sau) == so_dong_sau
+    assert len(truoc) == dap_so_tinh_tay["so_dong_tho"][ten_bang]
+    assert len(sau) == dap_so_tinh_tay["so_dong_sach"][ten_bang]
     assert ket_qua == dap_so
     assert all(type(so_dem) is int for so_dem in ket_qua.values())
     pd.testing.assert_frame_equal(truoc, truoc_goc)
@@ -288,3 +273,55 @@ def test_ghep_khoa_trung(cau_hinh, ba_bang_sach, chi_so_bang, cot_khoa, cot_khac
 
     with pytest.raises(KhoaTrungError, match=cot_khoa):
         BoGhepNguon(cau_hinh).ghep(*cac_bang)
+
+
+def test_ghep_khop_so_tinh_tay_tren_csv(cau_hinh, ba_bang_mau_tho, dap_so_tinh_tay):
+    """Ghep 3 bang mau CSV phai khop so dong, so khong khop va thu tu nguoi tinh tay."""
+    nguoi_tho = ba_bang_mau_tho["nguoi"]
+    bo_xe = BoLamSachPhuongTien(
+        cau_hinh, ma_xe_co_nguoi=set(nguoi_tho["vehicle_id"].dropna())
+    )
+    vu = lam_sach(ba_bang_mau_tho["va_cham"])
+    xe = bo_xe.lam_sach(ba_bang_mau_tho["phuong_tien"])
+    nguoi = lam_sach(nguoi_tho)
+    bo_ghep = BoGhepNguon(cau_hinh)
+
+    ket_qua = bo_ghep.ghep(vu, xe, nguoi)
+
+    assert len(ket_qua) == dap_so_tinh_tay["so_dong_sau_ghep"]
+    assert bo_ghep.so_dong_khong_khop == dap_so_tinh_tay["so_dong_khong_khop"]
+    assert ket_qua["ma_nguoi"].is_unique
+    assert ket_qua["ma_nguoi"].tolist() == nguoi["person_id"].tolist()
+
+
+def test_lam_sach_giu_hanh_khach_giong_nhau(nguoi_tho):
+    """Hai hanh khach chi khac person_id la hai nguoi that, khong duoc coi la trung."""
+    nguoi = nguoi_tho.iloc[[2, 2]].reset_index(drop=True)
+    nguoi["person_id"] = pd.array(["003", "004"], dtype="string")
+    nguoi["zipcode"] = "60601"
+
+    sach = lam_sach(nguoi)
+
+    assert nguoi["person_type"].tolist() == ["PASSENGER", "PASSENGER"]
+    assert sach["person_id"].tolist() == ["003", "004"]
+    assert sach["person_type"].tolist() == ["PASSENGER", "PASSENGER"]
+    assert thong_ke_lam_sach(nguoi, sach)["ban_ghi_trung"] == 0
+
+
+def test_ghep_giu_nguoi_khong_khop_va_cham(cau_hinh, ba_bang_sach, nguoi_tho):
+    """Nguoi tro toi vu khong ton tai van duoc giu, anh sang NA va bi ghi la khong khop."""
+    vu, xe, _ = ba_bang_sach
+    nguoi = nguoi_tho.iloc[[0, 0]].reset_index(drop=True)
+    nguoi["person_id"] = pd.array(["001", "004"], dtype="string")
+    nguoi.loc[1, "crash_record_id"] = "vu_khong_ton_tai"
+    nguoi_sach = lam_sach(nguoi)
+    bo_ghep = BoGhepNguon(cau_hinh)
+
+    ket_qua = bo_ghep.ghep(vu, xe, nguoi_sach)
+
+    assert len(ket_qua) == len(nguoi_sach)
+    assert bo_ghep.so_dong_khong_khop == {"khong_khop_va_cham": 1}
+    assert ket_qua.loc[0, "anh_sang"] == "DAYLIGHT"
+    assert pd.isna(ket_qua.loc[1, "anh_sang"])
+    assert ket_qua["ma_nguoi"].tolist() == ["001", "004"]
+    

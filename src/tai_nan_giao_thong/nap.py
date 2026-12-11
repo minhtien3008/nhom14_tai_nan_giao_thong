@@ -113,9 +113,7 @@ class BoTaiDuLieu:
         """Kiem tra ca ba bang da tai du, dung cau hinh va khop ma bam SHA-256."""
         return all(self.kiem_tra_bo_dem(bang) is not None for bang in BA_BANG)
 
-    def kiem_tra_bo_dem(
-        self, ten_bang: str, nguon: str | None = None
-    ) -> list[Path] | None:
+    def kiem_tra_bo_dem(self, ten_bang: str, nguon: str | None = None) -> list[Path] | None:
         """Kiem tra bo dem cua mot bang va tra ve danh sach tep CSV neu con hop le.
 
         Day la cua vao chung cho da_co_du_lieu, tai_bang va chay.py, de moi noi
@@ -139,9 +137,7 @@ class BoTaiDuLieu:
     def _kiem_tra_ten_bang_va_nguon(self, ten_bang: str, nguon: str | None) -> None:
         """Bao LoiNguonDuLieu khi ten bang hoac nguon khong hop le."""
         if ten_bang not in self.ma_bang:
-            raise LoiNguonDuLieu(
-                f"Ten bang khong hop le: '{ten_bang}' (chi nhan {BA_BANG})."
-            )
+            raise LoiNguonDuLieu(f"Ten bang khong hop le: '{ten_bang}' (chi nhan {BA_BANG}).")
         if nguon is not None and nguon not in {"drive", "api"}:
             raise LoiNguonDuLieu(
                 f"Nguon tai khong hop le: '{nguon}' (chi nhan 'drive' hoac 'api')."
@@ -166,9 +162,7 @@ class BoTaiDuLieu:
                     loi,
                 )
                 if lan_thu == self.so_lan_thu_lai:
-                    raise LoiNguonDuLieu(
-                        f"Khong the ket noi toi '{url}': {loi}"
-                    ) from loi
+                    raise LoiNguonDuLieu(f"Khong the ket noi toi '{url}': {loi}") from loi
                 loi_cuoi = str(loi)
                 continue
 
@@ -185,12 +179,8 @@ class BoTaiDuLieu:
                     loi_cuoi,
                 )
             else:
-                raise LoiNguonDuLieu(
-                    f"Khong the lay du lieu tu '{url}', ma HTTP: {ma_trang_thai}"
-                )
-        raise LoiNguonDuLieu(
-            f"Het so lan thu lai khi tai tu '{url}' (loi cuoi: {loi_cuoi})"
-        )
+                raise LoiNguonDuLieu(f"Khong the lay du lieu tu '{url}', ma HTTP: {ma_trang_thai}")
+        raise LoiNguonDuLieu(f"Het so lan thu lai khi tai tu '{url}' (loi cuoi: {loi_cuoi})")
 
     @staticmethod
     def _lay_tieu_de_csv(noi_dung: str) -> list[str]:
@@ -210,14 +200,10 @@ class BoTaiDuLieu:
             bo_doc = csv.reader(io.StringIO(noi_dung))
             tieu_de = next(bo_doc, None)
             if tieu_de is None or not any(cot.strip() for cot in tieu_de):
-                raise LoiNguonDuLieu(
-                    f"Du lieu tu '{ten_nguon}' rong hoac thieu dong tieu de."
-                )
+                raise LoiNguonDuLieu(f"Du lieu tu '{ten_nguon}' rong hoac thieu dong tieu de.")
             return sum(1 for dong in bo_doc if dong)
         except csv.Error as loi:
-            raise LoiNguonDuLieu(
-                f"Noi dung CSV khong hop le tu '{ten_nguon}': {loi}"
-            ) from loi
+            raise LoiNguonDuLieu(f"Noi dung CSV khong hop le tu '{ten_nguon}': {loi}") from loi
 
     @staticmethod
     def _ghi_tep_an_toan(tep_dich: Path, noi_dung: str) -> None:
@@ -234,9 +220,7 @@ class BoTaiDuLieu:
     @staticmethod
     def _tinh_sha256_chuoi(noi_dung: str) -> str:
         """Tinh ma bam SHA-256 cua chuoi UTF-8 da chuan hoa xuong dong LF."""
-        return hashlib.sha256(
-            noi_dung.replace("\r\n", "\n").encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(noi_dung.replace("\r\n", "\n").encode("utf-8")).hexdigest()
 
     @staticmethod
     def _tinh_sha256_tep(duong_dan: Path) -> str:
@@ -267,18 +251,14 @@ class BoTaiDuLieu:
             (thu_muc_tam / cls.TEN_DANH_MUC).replace(thu_muc_bang / cls.TEN_DANH_MUC)
             thu_muc_tam.rmdir()
         except OSError as loi:
-            raise LoiNguonDuLieu(
-                f"Khong chuyen duoc du lieu vao '{thu_muc_bang}': {loi}"
-            ) from loi
+            raise LoiNguonDuLieu(f"Khong chuyen duoc du lieu vao '{thu_muc_bang}': {loi}") from loi
         return [thu_muc_bang / ten for ten in sorted(ten_moi)]
 
     def _nguon_mac_dinh(self, ten_bang: str) -> str:
         """Xac dinh nguon tai mac dinh ('drive' neu co ma_tep, nguoc lai 'api')."""
         return "drive" if self._lay_ds_ma_drive(ten_bang) is not None else "api"
 
-    def _lay_bo_dem_hop_le(
-        self, ten_bang: str, nguon: str | None = None
-    ) -> list[Path] | None:
+    def _lay_bo_dem_hop_le(self, ten_bang: str, nguon: str | None = None) -> list[Path] | None:
         """Tra ve danh sach tep CSV neu danh muc hoan tat, dung cau hinh va SHA-256."""
         thu_muc_bang = self.thu_muc_tho / ten_bang
         tep_danh_muc = thu_muc_bang / self.TEN_DANH_MUC
@@ -319,15 +299,13 @@ class BoTaiDuLieu:
                 nguon is None
                 and nguon_luu == "api"
                 and ds_sha256_mong_doi is not None
-                and [str(sha256_tep.get(ten, "")).lower() for ten in cac_tep]
-                == ds_sha256_mong_doi
+                and [str(sha256_tep.get(ten, "")).lower() for ten in cac_tep] == ds_sha256_mong_doi
             ):
                 pass
             else:
                 return None
         elif nguon_can == "api" and (
-            nguon_luu != "api"
-            or du_lieu.get("cot_tai") != list(self.cau_hinh["cot_tai"][ten_bang])
+            nguon_luu != "api" or du_lieu.get("cot_tai") != list(self.cau_hinh["cot_tai"][ten_bang])
         ):
             return None
 
@@ -377,9 +355,7 @@ class BoTaiDuLieu:
         cls._ghi_tep_an_toan(thu_muc_bang / cls.TEN_DANH_MUC, noi_dung)
 
     @staticmethod
-    def _chuan_hoa_ds_chuoi_drive(
-        gia_tri: object, *, chu_thuong: bool = False
-    ) -> list[str] | None:
+    def _chuan_hoa_ds_chuoi_drive(gia_tri: object, *, chu_thuong: bool = False) -> list[str] | None:
         """Chuan hoa gia tri ma_tep/sha256 (chuoi hoac danh sach) ve list[str]."""
         if isinstance(gia_tri, str):
             ds_tho = [gia_tri]
@@ -416,23 +392,17 @@ class BoTaiDuLieu:
         """Tai danh sach trang CSV tu Google Drive, doi chieu SHA-256 tung trang."""
         ds_ma_tep = self._lay_ds_ma_drive(ten_bang)
         if ds_ma_tep is None:
-            raise LoiNguonDuLieu(
-                f"Chua cau hinh 'drive.ma_tep.{ten_bang}' hop le trong cau hinh."
-            )
+            raise LoiNguonDuLieu(f"Chua cau hinh 'drive.ma_tep.{ten_bang}' hop le trong cau hinh.")
         ds_sha256_mong_doi = self._lay_ds_sha256_drive(ten_bang)
         if ds_sha256_mong_doi is not None and len(ds_sha256_mong_doi) != len(ds_ma_tep):
             raise LoiNguonDuLieu(
-                f"So luong 'drive.ma_tep.{ten_bang}' va 'drive.sha256.{ten_bang}' "
-                "khong khop."
+                f"So luong 'drive.ma_tep.{ten_bang}' va 'drive.sha256.{ten_bang}' khong khop."
             )
 
-        ten_hop_le = {
-            f"trang_{so_trang:03d}.csv" for so_trang in range(1, len(ds_ma_tep) + 1)
-        }
+        ten_hop_le = {f"trang_{so_trang:03d}.csv" for so_trang in range(1, len(ds_ma_tep) + 1)}
         for tep in thu_muc_bang.iterdir():
             if tep.is_file() and (
-                tep.suffix == ".part"
-                or (tep.suffix == ".csv" and tep.name not in ten_hop_le)
+                tep.suffix == ".part" or (tep.suffix == ".csv" and tep.name not in ten_hop_le)
             ):
                 tep.unlink(missing_ok=True)
 
@@ -444,9 +414,7 @@ class BoTaiDuLieu:
         for so_trang, ma_tep in enumerate(ds_ma_tep, start=1):
             tep_dich = thu_muc_bang / f"trang_{so_trang:03d}.csv"
             sha256_mong_doi = (
-                ds_sha256_mong_doi[so_trang - 1]
-                if ds_sha256_mong_doi is not None
-                else None
+                ds_sha256_mong_doi[so_trang - 1] if ds_sha256_mong_doi is not None else None
             )
             if (
                 tep_dich.is_file()
@@ -519,9 +487,7 @@ class BoTaiDuLieu:
                 try:
                     noi_dung_cu = tep_trang.read_text(encoding="utf-8")
                 except (OSError, UnicodeDecodeError) as loi:
-                    raise LoiNguonDuLieu(
-                        f"Khong doc duoc tep bo dem '{tep_trang}': {loi}"
-                    ) from loi
+                    raise LoiNguonDuLieu(f"Khong doc duoc tep bo dem '{tep_trang}': {loi}") from loi
                 so_dong = self._dem_dong_du_lieu(noi_dung_cu, str(tep_trang))
                 if self._lay_tieu_de_csv(noi_dung_cu) != ds_cot_tai:
                     raise LoiNguonDuLieu(
@@ -548,16 +514,14 @@ class BoTaiDuLieu:
             if so_dong == 0:
                 if so_trang == 1:
                     raise LoiNguonDuLieu(
-                        f"API khong tra ve dong du lieu nao cho bang '{ten_bang}' "
-                        f"tai '{url}'."
+                        f"API khong tra ve dong du lieu nao cho bang '{ten_bang}' tai '{url}'."
                     )
                 break
 
             cot_thieu = set(ds_cot_tai) - set(self._lay_tieu_de_csv(noi_dung))
             if cot_thieu:
                 raise ThieuCotError(
-                    f"Du lieu API cua bang '{ten_bang}' thieu cac cot: "
-                    f"{sorted(cot_thieu)}"
+                    f"Du lieu API cua bang '{ten_bang}' thieu cac cot: {sorted(cot_thieu)}"
                 )
 
             self._ghi_tep_an_toan(tep_trang, noi_dung)
@@ -608,9 +572,7 @@ class BoTaiDuLieu:
         try:
             thu_muc_tam.mkdir(parents=True, exist_ok=True)
         except OSError as loi:
-            raise LoiNguonDuLieu(
-                f"Khong tao duoc thu muc '{thu_muc_tam}': {loi}"
-            ) from loi
+            raise LoiNguonDuLieu(f"Khong tao duoc thu muc '{thu_muc_tam}': {loi}") from loi
 
         if nguon_tai == "drive":
             ds_tep_tam = self._tai_tu_drive(ten_bang, thu_muc_tam)
@@ -619,7 +581,10 @@ class BoTaiDuLieu:
         cac_tep = self._thay_thu_muc_bang(thu_muc_tam, thu_muc_bang, ds_tep_tam)
         logger.info(
             "Da chuan bi %s tu %s: %d tep trong %s",
-            ten_bang, nguon_tai, len(cac_tep), thu_muc_bang,
+            ten_bang,
+            nguon_tai,
+            len(cac_tep),
+            thu_muc_bang,
         )
         return cac_tep
 
@@ -631,9 +596,7 @@ class BoTaiDuLieu:
 def _chon_lop_nguon(thu_muc: Path) -> type[NguonDuLieu]:
     """Ham noi bo de phan loai bang dua tren ten tep hoac cot trong bang."""
     if not thu_muc.exists() or not thu_muc.is_dir():
-        raise LoiNguonDuLieu(
-            f"Loi thu muc khong ton tai hoac sai kieu du lieu: {thu_muc}"
-        )
+        raise LoiNguonDuLieu(f"Loi thu muc khong ton tai hoac sai kieu du lieu: {thu_muc}")
     danh_sach_tep = sorted(p for p in thu_muc.glob("*.csv") if p.is_file())
     if not danh_sach_tep:
         raise LoiNguonDuLieu(f"Loi thu muc khong the kiem tra: {thu_muc}")
@@ -664,14 +627,10 @@ def _chon_lop_nguon(thu_muc: Path) -> type[NguonDuLieu]:
             pd.errors.EmptyDataError,
             pd.errors.ParserError,
         ) as loi:
-            raise LoiNguonDuLieu(
-                f"Khong doc duoc tep '{danh_sach_tep[0]}': {loi}"
-            ) from loi
+            raise LoiNguonDuLieu(f"Khong doc duoc tep '{danh_sach_tep[0]}': {loi}") from loi
 
 
-def nap_du_lieu(
-    duong_dan: str | Path, cau_hinh: "CauHinh | None" = None
-) -> pd.DataFrame:
+def nap_du_lieu(duong_dan: str | Path, cau_hinh: "CauHinh | None" = None) -> pd.DataFrame:
     """Nhan thu muc cua mot bang, chon lop nguon phu hop va doc moi trang CSV.
 
     Tham so:

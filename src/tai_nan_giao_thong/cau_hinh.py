@@ -35,9 +35,7 @@ KHOA_DUONG_DAN = (
     "tep_tom_tat",
     "tep_nhat_ky",
 )
-COT_DINH_DANH = frozenset(
-    {"person_id", "crash_record_id", "crash_unit_id", "vehicle_id"}
-)
+COT_DINH_DANH = frozenset({"person_id", "crash_record_id", "crash_unit_id", "vehicle_id"})
 KHOA_GHEP_BAT_BUOC: dict[str, tuple[str, ...]] = {
     "nguoi": ("person_id", "crash_record_id", "vehicle_id"),
     "va_cham": ("crash_record_id",),
@@ -48,9 +46,7 @@ COT_SINH_THEM: dict[str, frozenset[str]] = {
     "va_cham": frozenset(),
     "phuong_tien": frozenset(),
 }
-KIEU_DAU_RA_HOP_LE = frozenset(
-    {"string", "category", "boolean", "Int64", "Int8", "datetime64[ns]"}
-)
+KIEU_DAU_RA_HOP_LE = frozenset({"string", "category", "boolean", "Int64", "Int8", "datetime64[ns]"})
 COT_PHAN_NHOM_BAT_BUOC = frozenset({"loai_nguoi", "anh_sang", "loai_xe", "nam_xe"})
 KY_TU_HEX = frozenset("0123456789abcdefABCDEF")
 
@@ -97,9 +93,7 @@ class CauHinh:
                 f"Tep cau hinh {tep} chua byte khong hop le UTF-8; hay luu tep bang UTF-8."
             ) from loi
         except (yaml.YAMLError, ValueError) as loi:
-            raise LoiCauHinh(
-                f"Noi dung YAML khong hop le trong tep {tep}: {loi}"
-            ) from loi
+            raise LoiCauHinh(f"Noi dung YAML khong hop le trong tep {tep}: {loi}") from loi
         except OSError as loi:
             raise LoiCauHinh(f"Khong doc duoc tep cau hinh {tep}: {loi}") from loi
 
@@ -130,9 +124,7 @@ class CauHinh:
         return isinstance(gia_tri, str) and bool(gia_tri.strip())
 
     @classmethod
-    def _lay_chuoi(
-        cls, tu_dien_cha: dict[str, Any], ten_khoa: str, duong_dan_khoa: str
-    ) -> str:
+    def _lay_chuoi(cls, tu_dien_cha: dict[str, Any], ten_khoa: str, duong_dan_khoa: str) -> str:
         """Lay va kiem tra mot khoa con co gia tri la chuoi khong rong."""
         if ten_khoa not in tu_dien_cha:
             raise LoiCauHinh(f"Thieu khoa bat buoc '{duong_dan_khoa}'.")
@@ -168,9 +160,7 @@ class CauHinh:
             raise LoiCauHinh(f"Thieu khoa bat buoc '{duong_dan_khoa}'.")
         danh_sach = tu_dien_cha[ten_khoa]
         if not isinstance(danh_sach, list) or not danh_sach:
-            raise LoiCauHinh(
-                f"Khoa '{duong_dan_khoa}' phai la danh sach (list) khong rong."
-            )
+            raise LoiCauHinh(f"Khoa '{duong_dan_khoa}' phai la danh sach (list) khong rong.")
         for vi_tri, phan_tu in enumerate(danh_sach):
             if not cls._la_chuoi_khong_rong(phan_tu):
                 raise LoiCauHinh(
@@ -179,19 +169,13 @@ class CauHinh:
         return danh_sach
 
     @classmethod
-    def _kiem_tra_anh_xa_chuoi(
-        cls, tu_dien: dict[str, Any], duong_dan_khoa: str
-    ) -> None:
+    def _kiem_tra_anh_xa_chuoi(cls, tu_dien: dict[str, Any], duong_dan_khoa: str) -> None:
         """Kiem tra moi khoa va gia tri trong tu dien deu la chuoi khong rong."""
         for khoa, gia_tri in tu_dien.items():
             if not cls._la_chuoi_khong_rong(khoa):
-                raise LoiCauHinh(
-                    f"Khoa con trong '{duong_dan_khoa}' phai la chuoi khong rong."
-                )
+                raise LoiCauHinh(f"Khoa con trong '{duong_dan_khoa}' phai la chuoi khong rong.")
             if not cls._la_chuoi_khong_rong(gia_tri):
-                raise LoiCauHinh(
-                    f"Gia tri cua '{duong_dan_khoa}.{khoa}' phai la chuoi khong rong."
-                )
+                raise LoiCauHinh(f"Gia tri cua '{duong_dan_khoa}.{khoa}' phai la chuoi khong rong.")
 
     def _kiem_tra(self) -> None:
         """Kiem tra su ton tai va mien gia tri cua cac khoa bat buoc trong cau hinh.
@@ -265,8 +249,7 @@ class CauHinh:
             cot_thieu = set(ds_bat_buoc) - set(ds_tai)
             if cot_thieu:
                 raise LoiCauHinh(
-                    f"Bang '{bang}' co cot_bat_buoc khong nam trong cot_tai: "
-                    f"{sorted(cot_thieu)}"
+                    f"Bang '{bang}' co cot_bat_buoc khong nam trong cot_tai: {sorted(cot_thieu)}"
                 )
 
     def _kiem_tra_lam_sach(self) -> None:
@@ -286,9 +269,7 @@ class CauHinh:
                     raise LoiCauHinh(
                         f"Ten cot trong 'lam_sach.gia_tri_gac.{bang}' phai la chuoi khong rong."
                     )
-                self._lay_ds_chuoi(
-                    gac_bang, ten_cot, f"lam_sach.gia_tri_gac.{bang}.{ten_cot}"
-                )
+                self._lay_ds_chuoi(gac_bang, ten_cot, f"lam_sach.gia_tri_gac.{bang}.{ten_cot}")
 
         mien = self._lay_dict(lam_sach, "mien_hop_le", "lam_sach.mien_hop_le")
         for khoa_nguyen in (
@@ -328,9 +309,7 @@ class CauHinh:
             )
 
         if mien["boi_so_toc_do"] <= 0:
-            raise LoiCauHinh(
-                "Khoa 'lam_sach.mien_hop_le.boi_so_toc_do' phai la so nguyen duong."
-            )
+            raise LoiCauHinh("Khoa 'lam_sach.mien_hop_le.boi_so_toc_do' phai la so nguyen duong.")
 
         for khoa_thuc in ("vi_do_min", "vi_do_max", "kinh_do_min", "kinh_do_max"):
             duong_dan_khoa = f"lam_sach.mien_hop_le.{khoa_thuc}"
@@ -368,17 +347,11 @@ class CauHinh:
         cot_tai = self._du_lieu["cot_tai"]
         cot_danh_muc = self._lay_dict(lam_sach, "cot_danh_muc", "lam_sach.cot_danh_muc")
         if set(cot_danh_muc) != set(BA_BANG):
-            raise LoiCauHinh(
-                f"Khoa 'lam_sach.cot_danh_muc' phai co du ba bang {list(BA_BANG)}."
-            )
+            raise LoiCauHinh(f"Khoa 'lam_sach.cot_danh_muc' phai co du ba bang {list(BA_BANG)}.")
         for bang in BA_BANG:
-            ds_dm = self._lay_ds_chuoi(
-                cot_danh_muc, bang, f"lam_sach.cot_danh_muc.{bang}"
-            )
+            ds_dm = self._lay_ds_chuoi(cot_danh_muc, bang, f"lam_sach.cot_danh_muc.{bang}")
             if len(set(ds_dm)) != len(ds_dm):
-                raise LoiCauHinh(
-                    f"Khoa 'lam_sach.cot_danh_muc.{bang}' chua ten cot trung lap."
-                )
+                raise LoiCauHinh(f"Khoa 'lam_sach.cot_danh_muc.{bang}' chua ten cot trung lap.")
             cot_la = set(ds_dm) - set(cot_tai[bang])
             if cot_la:
                 raise LoiCauHinh(
@@ -412,17 +385,13 @@ class CauHinh:
         """Kiem tra cot_ghep cua ba bang va tra ve hop ten cot dau ra."""
         cot_ghep = self._lay_dict(lam_sach, "cot_ghep", "lam_sach.cot_ghep")
         if set(cot_ghep) != set(BA_BANG):
-            raise LoiCauHinh(
-                f"Khoa 'lam_sach.cot_ghep' phai co du dung ba bang {list(BA_BANG)}."
-            )
+            raise LoiCauHinh(f"Khoa 'lam_sach.cot_ghep' phai co du dung ba bang {list(BA_BANG)}.")
 
         tap_theo_bang: dict[str, set[str]] = {}
         for bang in BA_BANG:
             ds = self._lay_ds_chuoi(cot_ghep, bang, f"lam_sach.cot_ghep.{bang}")
             if len(set(ds)) != len(ds):
-                raise LoiCauHinh(
-                    f"Khoa 'lam_sach.cot_ghep.{bang}' chua ten cot trung lap."
-                )
+                raise LoiCauHinh(f"Khoa 'lam_sach.cot_ghep.{bang}' chua ten cot trung lap.")
             tap_bang = set(ds)
             cho_phep = set(cot_tai[bang]) | COT_SINH_THEM[bang]
             cot_la = tap_bang - cho_phep
@@ -434,8 +403,7 @@ class CauHinh:
             thieu_khoa = set(KHOA_GHEP_BAT_BUOC[bang]) - tap_bang
             if thieu_khoa:
                 raise LoiCauHinh(
-                    f"Khoa 'lam_sach.cot_ghep.{bang}' thieu cot khoa ghep: "
-                    f"{sorted(thieu_khoa)}"
+                    f"Khoa 'lam_sach.cot_ghep.{bang}' thieu cot khoa ghep: {sorted(thieu_khoa)}"
                 )
             tap_theo_bang[bang] = tap_bang
 
@@ -458,15 +426,9 @@ class CauHinh:
                 f"phuong_tien: {sorted(giao_vx)}"
             )
 
-        return (
-            tap_theo_bang["nguoi"]
-            | tap_theo_bang["va_cham"]
-            | tap_theo_bang["phuong_tien"]
-        )
+        return tap_theo_bang["nguoi"] | tap_theo_bang["va_cham"] | tap_theo_bang["phuong_tien"]
 
-    def _kiem_tra_kieu_dau_ra(
-        self, lam_sach: dict[str, Any], hop_cot_ghep: set[str]
-    ) -> None:
+    def _kiem_tra_kieu_dau_ra(self, lam_sach: dict[str, Any], hop_cot_ghep: set[str]) -> None:
         """Kiem tra kieu_cot_dau_ra khop hop cot_ghep, dung kieu giu NA va ten duy nhat."""
         kieu = self._lay_dict(lam_sach, "kieu_cot_dau_ra", "lam_sach.kieu_cot_dau_ra")
         self._kiem_tra_anh_xa_chuoi(kieu, "lam_sach.kieu_cot_dau_ra")
@@ -491,9 +453,7 @@ class CauHinh:
         ten_sau_doi = [doi_ten.get(cot, cot) for cot in kieu]
         if len(set(ten_sau_doi)) != len(ten_sau_doi):
             trung = sorted({ten for ten in ten_sau_doi if ten_sau_doi.count(ten) > 1})
-            raise LoiCauHinh(
-                f"Sau 'lam_sach.doi_ten_cot', ten cot dau ra bi trung lap: {trung}"
-            )
+            raise LoiCauHinh(f"Sau 'lam_sach.doi_ten_cot', ten cot dau ra bi trung lap: {trung}")
 
     def _kiem_tra_phan_tich(self) -> None:
         """Kiem tra nguong, danh sach va cac bang anh xa trong khoi phan_tich."""
@@ -503,13 +463,9 @@ class CauHinh:
             raise LoiCauHinh("Thieu khoa bat buoc 'phan_tich.so_nguoi_toi_thieu'.")
         so_toi_thieu = phan_tich["so_nguoi_toi_thieu"]
         if not self._la_so_nguyen(so_toi_thieu) or so_toi_thieu <= 0:
-            raise LoiCauHinh(
-                "Khoa 'phan_tich.so_nguoi_toi_thieu' phai la so nguyen duong."
-            )
+            raise LoiCauHinh("Khoa 'phan_tich.so_nguoi_toi_thieu' phai la so nguyen duong.")
 
-        ds_ksi = self._lay_ds_chuoi(
-            phan_tich, "muc_thuong_ksi", "phan_tich.muc_thuong_ksi"
-        )
+        ds_ksi = self._lay_ds_chuoi(phan_tich, "muc_thuong_ksi", "phan_tich.muc_thuong_ksi")
         muc_thuong_hop_le = set(self._du_lieu["lam_sach"]["muc_thuong_hop_le"])
         ksi_sai = sorted(set(ds_ksi) - muc_thuong_hop_le)
         if ksi_sai:
@@ -527,12 +483,8 @@ class CauHinh:
                 "Khoa 'phan_tich.cot_bat_buoc_phan_nhom' thieu cac cot bat buoc: "
                 f"{', '.join(cot_phan_nhom_thieu)}."
             )
-        self._lay_chuoi(
-            phan_tich, "nhom_nguoi_mac_dinh", "phan_tich.nhom_nguoi_mac_dinh"
-        )
-        self._lay_chuoi(
-            phan_tich, "nhom_anh_sang_mac_dinh", "phan_tich.nhom_anh_sang_mac_dinh"
-        )
+        self._lay_chuoi(phan_tich, "nhom_nguoi_mac_dinh", "phan_tich.nhom_nguoi_mac_dinh")
+        self._lay_chuoi(phan_tich, "nhom_anh_sang_mac_dinh", "phan_tich.nhom_anh_sang_mac_dinh")
         ds_ap_dung_doi_xe = self._lay_ds_chuoi(
             phan_tich,
             "nhom_nguoi_ap_dung_doi_xe",
@@ -556,9 +508,7 @@ class CauHinh:
             raise LoiCauHinh("Thieu khoa bat buoc 'phan_tich.moc_doi_xe'.")
         moc_doi_xe = phan_tich["moc_doi_xe"]
         if not isinstance(moc_doi_xe, list) or not moc_doi_xe:
-            raise LoiCauHinh(
-                "Khoa 'phan_tich.moc_doi_xe' phai la danh sach khong rong."
-            )
+            raise LoiCauHinh("Khoa 'phan_tich.moc_doi_xe' phai la danh sach khong rong.")
         for vi_tri, moc in enumerate(moc_doi_xe):
             duong_dan_moc = f"phan_tich.moc_doi_xe[{vi_tri}]"
             if not isinstance(moc, dict):
@@ -570,9 +520,7 @@ class CauHinh:
                 raise LoiCauHinh(f"Thieu khoa bat buoc '{duong_dan_moc}.den'.")
             den = moc["den"]
             if den is not None and (not self._la_so_nguyen(den) or den < moc["tu"]):
-                raise LoiCauHinh(
-                    f"Khoa '{duong_dan_moc}.den' phai la null hoac so nguyen >= tu."
-                )
+                raise LoiCauHinh(f"Khoa '{duong_dan_moc}.den' phai la null hoac so nguyen >= tu.")
 
         quy_tac_so_sanh = (
             (
@@ -597,9 +545,7 @@ class CauHinh:
             self._kiem_tra_anh_xa_chuoi(bang_so_sanh, duong_dan_khoa)
             if set(bang_so_sanh) != tap_vai_tro:
                 ds_vai_tro = ", ".join(sorted(tap_vai_tro))
-                raise LoiCauHinh(
-                    f"Khoa '{duong_dan_khoa}' phai co dung cac vai tro: {ds_vai_tro}."
-                )
+                raise LoiCauHinh(f"Khoa '{duong_dan_khoa}' phai co dung cac vai tro: {ds_vai_tro}.")
             nhom_la = sorted(set(bang_so_sanh.values()) - tap_nhom_hop_le)
             if nhom_la:
                 raise LoiCauHinh(
@@ -653,9 +599,7 @@ class CauHinh:
         drive = self._lay_dict(self._du_lieu, "drive", "drive")
         khoa_la = sorted(set(drive) - {"ma_tep", "sha256"})
         if khoa_la:
-            raise LoiCauHinh(
-                f"Khoi 'drive' chua khoa khong hop le: {', '.join(khoa_la)}."
-            )
+            raise LoiCauHinh(f"Khoi 'drive' chua khoa khong hop le: {', '.join(khoa_la)}.")
 
         ds_ma_tep: dict[str, list[str]] = {}
         if "ma_tep" in drive:
@@ -669,8 +613,7 @@ class CauHinh:
                 for ma_bam in cac_ma_bam:
                     if len(ma_bam) != 64 or not all(c in KY_TU_HEX for c in ma_bam):
                         raise LoiCauHinh(
-                            f"Khoa 'drive.sha256.{bang}' phai chua chuoi hex SHA-256 "
-                            "gom 64 ky tu."
+                            f"Khoa 'drive.sha256.{bang}' phai chua chuoi hex SHA-256 gom 64 ky tu."
                         )
                 if bang in ds_ma_tep and len(ds_ma_tep[bang]) != len(cac_ma_bam):
                     raise LoiCauHinh(

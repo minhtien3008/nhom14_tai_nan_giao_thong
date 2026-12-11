@@ -95,8 +95,7 @@ def test_nguon_du_lieu_lay_cot_tai_tu_cau_hinh(tmp_path: Path) -> None:
 def test_trang_sau_thieu_cot_phat_thieu_cot_error(tmp_path: Path) -> None:
     """Trang thu hai thieu cot trong cot_tai phai phat ThieuCotError kem ten tep."""
     (tmp_path / "trang_001.csv").write_text(
-        "crash_unit_id,crash_record_id,unit_no,vehicle_id,vehicle_type\n"
-        "1,R1,1,V1,PASSENGER\n",
+        "crash_unit_id,crash_record_id,unit_no,vehicle_id,vehicle_type\n1,R1,1,V1,PASSENGER\n",
         encoding="utf-8",
     )
     (tmp_path / "trang_002.csv").write_text(

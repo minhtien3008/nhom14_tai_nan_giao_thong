@@ -21,60 +21,78 @@ def cau_hinh() -> CauHinh:
 
 @pytest.fixture
 def nguoi_tho() -> pd.DataFrame:
-    return pd.DataFrame({
-        "person_id": ["001", "002", "003"],
-        "crash_record_id": ["vu1"] * 3,
-        "vehicle_id": ["xe1", None, "xe_khong_co"],
-        "person_type": [" driver ", "PASSENGER", "PASSENGER"],
-        "injury_classification": [" fatal ", None, "NO INDICATION OF INJURY"],
-        "age": ["0", "0", "20"],
-        "sex": ["X", None, "F"],
-        "city": [" chgo ", "CHICAGO", "UNKNOWN"],
-        "zipcode": ["60601", None, None],
-    }, dtype="string")
+    return pd.DataFrame(
+        {
+            "person_id": ["001", "002", "003"],
+            "crash_record_id": ["vu1"] * 3,
+            "vehicle_id": ["xe1", None, "xe_khong_co"],
+            "person_type": [" driver ", "PASSENGER", "PASSENGER"],
+            "injury_classification": [" fatal ", None, "NO INDICATION OF INJURY"],
+            "age": ["0", "0", "20"],
+            "sex": ["X", None, "F"],
+            "city": [" chgo ", "CHICAGO", "UNKNOWN"],
+            "zipcode": ["60601", None, None],
+        },
+        dtype="string",
+    )
 
 
 @pytest.fixture
 def va_cham_tho() -> pd.DataFrame:
-    return pd.DataFrame({
-        "crash_record_id": ["v1", "v2"],
-        "crash_date": ["2024-01-01T12:00:00"] * 2,
-        "crash_hour": ["12"] * 2,
-        "lighting_condition": ["DAYLIGHT"] * 2,
-        "weather_condition": ["CLEAR"] * 2,
-        "report_type": ["ON SCENE"] * 2,
-        "posted_speed_limit": ["30"] * 2,
-        "latitude": ["41.8"] * 2,
-        "longitude": ["-87.7"] * 2,
-    }, dtype="string")
+    return pd.DataFrame(
+        {
+            "crash_record_id": ["v1", "v2"],
+            "crash_date": ["2024-01-01T12:00:00"] * 2,
+            "crash_hour": ["12"] * 2,
+            "lighting_condition": ["DAYLIGHT"] * 2,
+            "weather_condition": ["CLEAR"] * 2,
+            "report_type": ["ON SCENE"] * 2,
+            "posted_speed_limit": ["30"] * 2,
+            "latitude": ["41.8"] * 2,
+            "longitude": ["-87.7"] * 2,
+        },
+        dtype="string",
+    )
 
 
 @pytest.fixture
 def phuong_tien_tho() -> pd.DataFrame:
     """Hai dong cung xe, mot xe co nam sai va hang UNKNOWN."""
-    return pd.DataFrame({
-        "crash_unit_id": ["001", "002", "003"],
-        "crash_record_id": ["vu1", "vu1", "vu2"],
-        "unit_no": ["1", "1", "1"],
-        "vehicle_id": ["xe1", "xe1", "xe2"],
-        "unit_type": ["DRIVER"] * 3,
-        "vehicle_type": [" passenger ", " passenger ", "PASSENGER"],
-        "vehicle_year": ["2020", "2020", "9999"],
-        "make": [" toyota ", "TOYOTA", "UNKNOWN"],
-    }, dtype="string")
+    return pd.DataFrame(
+        {
+            "crash_unit_id": ["001", "002", "003"],
+            "crash_record_id": ["vu1", "vu1", "vu2"],
+            "unit_no": ["1", "1", "1"],
+            "vehicle_id": ["xe1", "xe1", "xe2"],
+            "unit_type": ["DRIVER"] * 3,
+            "vehicle_type": [" passenger ", " passenger ", "PASSENGER"],
+            "vehicle_year": ["2020", "2020", "9999"],
+            "make": [" toyota ", "TOYOTA", "UNKNOWN"],
+        },
+        dtype="string",
+    )
 
 
 @pytest.fixture
 def ba_bang_sach(nguoi_tho) -> tuple[pd.DataFrame, ...]:
-    vu = pd.DataFrame({
-        "crash_record_id": ["vu1"], "crash_date": [pd.Timestamp("2024-01-01")],
-        "crash_hour": [12], "lighting_condition": ["DAYLIGHT"],
-        "weather_condition": ["CLEAR"], "report_type": ["ON SCENE"],
-    })
-    xe = pd.DataFrame({
-        "vehicle_id": ["xe1", None], "unit_type": ["DRIVER", "PEDESTRIAN"],
-        "vehicle_type": ["PASSENGER", "BICYCLE"], "vehicle_year": [2020, 2021],
-    })
+    vu = pd.DataFrame(
+        {
+            "crash_record_id": ["vu1"],
+            "crash_date": [pd.Timestamp("2024-01-01")],
+            "crash_hour": [12],
+            "lighting_condition": ["DAYLIGHT"],
+            "weather_condition": ["CLEAR"],
+            "report_type": ["ON SCENE"],
+        }
+    )
+    xe = pd.DataFrame(
+        {
+            "vehicle_id": ["xe1", None],
+            "unit_type": ["DRIVER", "PEDESTRIAN"],
+            "vehicle_type": ["PASSENGER", "BICYCLE"],
+            "vehicle_year": [2020, 2021],
+        }
+    )
     return vu, xe, lam_sach(nguoi_tho)
 
 
@@ -123,22 +141,27 @@ def test_lam_sach_cot_toan_gia_tri_thieu(va_cham_tho):
         lam_sach(va_cham_tho)
 
 
-@pytest.mark.parametrize("ten_bang", [
-    # Thieu 1 report_type rong, toc do 0 va anh sang UNKNOWN.
-    # Toc do co gia tri 2 va ca hai toa do (0, 0) deu sai.
-    # Khong co dong trung hay nhan duoc doi.
-    "va_cham",
-    # 40 o rong: 9 vehicle_id, 1 unit_type, 9 vehicle_type, 12 vehicle_year,
-    # 9 make. Them 1 vehicle_type UNKNOWN/NA va 2 make UNKNOWN la 43 o thieu.
-    # Nam 9999 sai. Bo dong 1828197, giu 1828198 (xe 1741429). Khong doi nhan.
-    "phuong_tien",
-    # 31 o rong: 8 vehicle_id, 1 injury_classification, 8 age, 7 city,
-    # 7 zipcode. Them 2 sex X la 33 o thieu. Tuoi 0 cua lai xe O1758318 sai.
-    # Chi doi CHGO cua O1809169 thanh CHICAGO. Giu moi nguoi rieng biet.
-    "nguoi",
-])
+@pytest.mark.parametrize(
+    "ten_bang",
+    [
+        # Thieu 1 report_type rong, toc do 0 va anh sang UNKNOWN.
+        # Toc do co gia tri 2 va ca hai toa do (0, 0) deu sai.
+        # Khong co dong trung hay nhan duoc doi.
+        "va_cham",
+        # 40 o rong: 9 vehicle_id, 1 unit_type, 9 vehicle_type, 12 vehicle_year,
+        # 9 make. Them 1 vehicle_type UNKNOWN/NA va 2 make UNKNOWN la 43 o thieu.
+        # Nam 9999 sai. Bo dong 1828197, giu 1828198 (xe 1741429). Khong doi nhan.
+        "phuong_tien",
+        # 31 o rong: 8 vehicle_id, 1 injury_classification, 8 age, 7 city,
+        # 7 zipcode. Them 2 sex X la 33 o thieu. Tuoi 0 cua lai xe O1758318 sai.
+        # Chi doi CHGO cua O1809169 thanh CHICAGO. Giu moi nguoi rieng biet.
+        "nguoi",
+    ],
+)
 def test_thong_ke_lam_sach_khop_so_tinh_tay_tren_csv(
-    ten_bang, ba_bang_mau_tho, dap_so_tinh_tay,
+    ten_bang,
+    ba_bang_mau_tho,
+    dap_so_tinh_tay,
 ):
     truoc = ba_bang_mau_tho[ten_bang]
     dap_so = dap_so_tinh_tay["thong_ke_lam_sach"][ten_bang]
@@ -180,12 +203,20 @@ def test_thong_ke_lam_sach_thieu_cot(nguoi_tho):
         thong_ke_lam_sach(nguoi_tho.drop(columns="age"), sach)
 
 
-@pytest.mark.parametrize("ma_xe_co_nguoi, ma_dong_giu, duoc_giu", [
-    ("xe_a", "001", [True, False]),
-    ("xe_b", "002", [False, True]),
-])
+@pytest.mark.parametrize(
+    "ma_xe_co_nguoi, ma_dong_giu, duoc_giu",
+    [
+        ("xe_a", "001", [True, False]),
+        ("xe_b", "002", [False, True]),
+    ],
+)
 def test_lam_sach_xe_trung_khoa_giu_dong_co_nguoi(
-    cau_hinh, phuong_tien_tho, nguoi_tho, ma_xe_co_nguoi, ma_dong_giu, duoc_giu,
+    cau_hinh,
+    phuong_tien_tho,
+    nguoi_tho,
+    ma_xe_co_nguoi,
+    ma_dong_giu,
+    duoc_giu,
 ):
     xe = phuong_tien_tho.iloc[:2].copy()
     xe["vehicle_id"] = pd.array(["xe_a", "xe_b"], dtype="string")
@@ -203,13 +234,23 @@ def test_lam_sach_xe_trung_khoa_giu_dong_co_nguoi(
     assert doi_chieu["duoc_giu"].tolist() == duoc_giu
 
 
-@pytest.mark.parametrize("so_xe, nam_xe_nguon, ma_xe_cua_nguoi, nam_xe_ghep", [
-    (2, [2020, 2020], ["xe_a", "xe_b", "xe_a"], [2020, 2020, 2020]),
-    (3, [2020, 2021, 2022], ["xe_c", "xe_a", "xe_b"], [2022, 2020, 2021]),
-], ids=["hai-xe-ba-nguoi", "ba-xe-ba-nguoi"])
+@pytest.mark.parametrize(
+    "so_xe, nam_xe_nguon, ma_xe_cua_nguoi, nam_xe_ghep",
+    [
+        (2, [2020, 2020], ["xe_a", "xe_b", "xe_a"], [2020, 2020, 2020]),
+        (3, [2020, 2021, 2022], ["xe_c", "xe_a", "xe_b"], [2022, 2020, 2021]),
+    ],
+    ids=["hai-xe-ba-nguoi", "ba-xe-ba-nguoi"],
+)
 def test_lam_sach_xe_trung_giu_moi_ma_duoc_tham_chieu_khi_ghep(
-    cau_hinh, phuong_tien_tho, nguoi_tho, va_cham_tho,
-    so_xe, nam_xe_nguon, ma_xe_cua_nguoi, nam_xe_ghep,
+    cau_hinh,
+    phuong_tien_tho,
+    nguoi_tho,
+    va_cham_tho,
+    so_xe,
+    nam_xe_nguon,
+    ma_xe_cua_nguoi,
+    nam_xe_ghep,
 ):
     # Ca hai xe co thuoc tinh giong nhau van giu hai ma ghep rieng.
     xe = phuong_tien_tho.iloc[[0] * so_xe].reset_index(drop=True)
@@ -244,14 +285,42 @@ def test_ghep_kieu_va_thu_tu_17_cot(cau_hinh, ba_bang_sach):
     bo_ghep = BoGhepNguon(cau_hinh)
     ket_qua = bo_ghep.ghep(*ba_bang_sach)
     assert ket_qua.columns.tolist() == [
-        "ma_nguoi", "ma_vu", "ma_xe", "loai_nguoi", "muc_thuong", "la_ksi",
-        "tuoi", "gioi_tinh", "thanh_pho", "thoi_diem", "gio", "anh_sang",
-        "thoi_tiet", "loai_bao_cao", "loai_don_vi", "loai_xe", "nam_xe",
+        "ma_nguoi",
+        "ma_vu",
+        "ma_xe",
+        "loai_nguoi",
+        "muc_thuong",
+        "la_ksi",
+        "tuoi",
+        "gioi_tinh",
+        "thanh_pho",
+        "thoi_diem",
+        "gio",
+        "anh_sang",
+        "thoi_tiet",
+        "loai_bao_cao",
+        "loai_don_vi",
+        "loai_xe",
+        "nam_xe",
     ]
     assert [str(kieu) for kieu in ket_qua.dtypes] == [
-        "string", "string", "string", "category", "category", "boolean",
-        "Int64", "category", "string", "datetime64[ns]", "Int8", "category",
-        "category", "category", "category", "category", "Int64",
+        "string",
+        "string",
+        "string",
+        "category",
+        "category",
+        "boolean",
+        "Int64",
+        "category",
+        "string",
+        "datetime64[ns]",
+        "Int8",
+        "category",
+        "category",
+        "category",
+        "category",
+        "category",
+        "Int64",
     ]
     assert ket_qua["ma_nguoi"].tolist() == ["001", "002", "003"]
     assert ket_qua["nam_xe"].tolist() == [2020, pd.NA, pd.NA]
@@ -259,10 +328,14 @@ def test_ghep_kieu_va_thu_tu_17_cot(cau_hinh, ba_bang_sach):
     assert bo_ghep.so_dong_khong_khop == {"khong_co_ma_xe": 1, "khong_tim_thay_xe": 1}
 
 
-@pytest.mark.parametrize("chi_so_bang, cot_khoa, cot_khac, gia_tri_moi", [
-    (0, "crash_record_id", "crash_hour", 13),
-    (1, "vehicle_id", "vehicle_year", 2022),
-], ids=["khoa-vu", "khoa-xe"])
+@pytest.mark.parametrize(
+    "chi_so_bang, cot_khoa, cot_khac, gia_tri_moi",
+    [
+        (0, "crash_record_id", "crash_hour", 13),
+        (1, "vehicle_id", "vehicle_year", 2022),
+    ],
+    ids=["khoa-vu", "khoa-xe"],
+)
 def test_ghep_khoa_trung(cau_hinh, ba_bang_sach, chi_so_bang, cot_khoa, cot_khac, gia_tri_moi):
     """Khoa trung ben phai phai bao loi thay vi nhan dong nguoi."""
     cac_bang = list(ba_bang_sach)
@@ -278,9 +351,7 @@ def test_ghep_khoa_trung(cau_hinh, ba_bang_sach, chi_so_bang, cot_khoa, cot_khac
 def test_ghep_khop_so_tinh_tay_tren_csv(cau_hinh, ba_bang_mau_tho, dap_so_tinh_tay):
     """Ghep 3 bang mau CSV phai khop so dong, so khong khop va thu tu nguoi tinh tay."""
     nguoi_tho = ba_bang_mau_tho["nguoi"]
-    bo_xe = BoLamSachPhuongTien(
-        cau_hinh, ma_xe_co_nguoi=set(nguoi_tho["vehicle_id"].dropna())
-    )
+    bo_xe = BoLamSachPhuongTien(cau_hinh, ma_xe_co_nguoi=set(nguoi_tho["vehicle_id"].dropna()))
     vu = lam_sach(ba_bang_mau_tho["va_cham"])
     xe = bo_xe.lam_sach(ba_bang_mau_tho["phuong_tien"])
     nguoi = lam_sach(nguoi_tho)
@@ -324,4 +395,3 @@ def test_ghep_giu_nguoi_khong_khop_va_cham(cau_hinh, ba_bang_sach, nguoi_tho):
     assert ket_qua.loc[0, "anh_sang"] == "DAYLIGHT"
     assert pd.isna(ket_qua.loc[1, "anh_sang"])
     assert ket_qua["ma_nguoi"].tolist() == ["001", "004"]
-    

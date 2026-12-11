@@ -36,9 +36,7 @@ def _ghi_nhat_ky(tep: Path) -> Iterator[None]:
     logger_goi = logging.getLogger("src.tai_nan_giao_thong")
     muc_cu, lan_truyen_cu = logger_goi.level, logger_goi.propagate
     with closing(logging.FileHandler(tep, mode="w", encoding="utf-8")) as handler:
-        handler.setFormatter(
-            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
-        )
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
         logger_goi.setLevel(logging.INFO)
         logger_goi.propagate = False
         logger_goi.addHandler(handler)
@@ -98,9 +96,7 @@ def _chuan_bi_bang_tho(bo_tai: BoTaiDuLieu, ten: str) -> Path:
 
     # CSV dat san thu cong van phai doc duoc khi khong co mang.
     if cac_csv and not (thu_muc / bo_tai.TEN_DANH_MUC).exists():
-        logger.info(
-            "Dung bo dem CSV co san cho %s: %d tep trong %s", ten, len(cac_csv), thu_muc
-        )
+        logger.info("Dung bo dem CSV co san cho %s: %d tep trong %s", ten, len(cac_csv), thu_muc)
         return thu_muc
 
     # BoTaiDuLieu tu kiem tra bo dem (co offline); loi tai khong xoa CSV dang co.
@@ -142,10 +138,7 @@ def _lam_sach(cau_hinh: CauHinh) -> None:
     thu_muc_bang = Path(duong_dan["thu_muc_bang"])
     thu_muc_sach = Path(duong_dan["thu_muc_sach"])
 
-    bang_tho = {
-        ten: _doc_bang_pickle(thu_muc_tam / f"{ten}_tho.pkl", "nap")
-        for ten in BA_BANG
-    }
+    bang_tho = {ten: _doc_bang_pickle(thu_muc_tam / f"{ten}_tho.pkl", "nap") for ten in BA_BANG}
 
     nguoi_tho = bang_tho["nguoi"]
     if "vehicle_id" not in nguoi_tho.columns:
@@ -185,12 +178,9 @@ def _lam_sach(cau_hinh: CauHinh) -> None:
         )
 
     bo_ghep = BoGhepNguon(cau_hinh)
-    nguoi_ghep = bo_ghep.ghep(
-        bang_sach["va_cham"], bang_sach["phuong_tien"], bang_sach["nguoi"]
-    )
+    nguoi_ghep = bo_ghep.ghep(bang_sach["va_cham"], bang_sach["phuong_tien"], bang_sach["nguoi"])
     logger.info(
-        "Ghep: vao=%d nguoi, %d vu, %d xe; ra=%d nguoi, loai=%d nguoi; "
-        "khong khop theo ly do=%s",
+        "Ghep: vao=%d nguoi, %d vu, %d xe; ra=%d nguoi, loai=%d nguoi; khong khop theo ly do=%s",
         len(bang_sach["nguoi"]),
         len(bang_sach["va_cham"]),
         len(bang_sach["phuong_tien"]),
@@ -228,14 +218,11 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
     khoa_can = {"so_dong_tho", "so_dong_sach", "thong_ke_lam_sach"}
 
     if not isinstance(thong_tin, dict) or not khoa_can.issubset(thong_tin):
-        raise LoiDoAn(
-            f"{tep_vao} thieu thong tin thong ke. Hay chay --giai-doan lam-sach lai."
-        )
+        raise LoiDoAn(f"{tep_vao} thieu thong tin thong ke. Hay chay --giai-doan lam-sach lai.")
 
     if thong_tin["so_dong_sach"] != len(nguoi_ghep):
         raise LoiDoAn(
-            f"So dong trong {tep_vao} khong khop thong ke. "
-            "Hay chay --giai-doan lam-sach lai."
+            f"So dong trong {tep_vao} khong khop thong ke. Hay chay --giai-doan lam-sach lai."
         )
 
     # 3. Goi phan tich cua Khiem.
@@ -262,8 +249,7 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
 
         so_nguoi_co_muc_thuong = int(bang["so_nguoi"].sum())
         logger.info(
-            "Phan tich %s: vao=%d nguoi, ra=%d nhom; "
-            "loai khoi mau so=%d nguoi vi thieu muc thuong",
+            "Phan tich %s: vao=%d nguoi, ra=%d nhom; loai khoi mau so=%d nguoi vi thieu muc thuong",
             ten_tep,
             len(nguoi_ghep),
             len(bang),
@@ -277,9 +263,7 @@ def _phan_tich(cau_hinh: CauHinh) -> None:
         *cac_bang,
     ]
     cac_tep_bang = [
-        (thu_muc_bang / ten).as_posix()
-        for ten in cac_ten_bang
-        if (thu_muc_bang / ten).is_file()
+        (thu_muc_bang / ten).as_posix() for ten in cac_ten_bang if (thu_muc_bang / ten).is_file()
     ]
 
     # 5. Tao dung 13 khoa cap ngoai.
@@ -324,7 +308,9 @@ def _bieu_do(cau_hinh: CauHinh) -> None:
     _ghi_tom_tat(tep_tom_tat, tom_tat)
     logger.info(
         "Bieu do: vao=%d nguoi, ra=%d hinh, loai=0 dong khoi bang dau vao; tep=%s",
-        len(nguoi_ghep), len(cac_tep), tom_tat["hinh"],
+        len(nguoi_ghep),
+        len(cac_tep),
+        tom_tat["hinh"],
     )
 
 
@@ -367,9 +353,7 @@ def main(giai_doan: str, tep_cau_hinh: str = "cau_hinh.yaml") -> int:
                     if ten == danh_sach[-1] and ten in ("phan-tich", "bieu-do"):
                         tep_tom_tat = Path(cau_hinh["duong_dan"]["tep_tom_tat"])
                         tom_tat = _doc_tom_tat(tep_tom_tat)
-                        tom_tat["thoi_gian_chay_giay"] = round(
-                            perf_counter() - bat_dau_chay, 3
-                        )
+                        tom_tat["thoi_gian_chay_giay"] = round(perf_counter() - bat_dau_chay, 3)
                         _ghi_tom_tat(tep_tom_tat, tom_tat)
                 except Exception as loi:
                     thong_bao = _mot_dong(f"{ten}: {loi}")

@@ -65,9 +65,9 @@ class BoPhanNhom:
         # 5. Tinh tuoi xe va pham vi ap dung.
         tuoi_xe = self.cau_hinh["nam"] - ket_qua["nam_xe"]
 
-        thuoc_pham_vi = ket_qua["nhom_nguoi"].isin(
-            quy_tac["nhom_nguoi_ap_dung_doi_xe"]
-        ) & ket_qua["loai_xe"].isin(quy_tac["loai_xe_con"])
+        thuoc_pham_vi = ket_qua["nhom_nguoi"].isin(quy_tac["nhom_nguoi_ap_dung_doi_xe"]) & ket_qua[
+            "loai_xe"
+        ].isin(quy_tac["loai_xe_con"])
 
         ket_qua["nhom_doi_xe"] = pd.Series(pd.NA, index=ket_qua.index, dtype="string")
 
@@ -156,9 +156,7 @@ class BoPhanTich:
         return ket_qua
 
     @staticmethod
-    def _lay_ty_le_du_nguong(
-        bang: pd.DataFrame, khoa: str | tuple[str, str]
-    ) -> float | None:
+    def _lay_ty_le_du_nguong(bang: pd.DataFrame, khoa: str | tuple[str, str]) -> float | None:
         """Tra ty le cua nhom du nguong, hoac None neu khong tinh duoc."""
         if khoa not in bang.index:
             return None
@@ -192,20 +190,18 @@ class BoPhanTich:
             raise ThieuCotError("Thieu cot la_ksi de tra loi cau hoi.")
 
         # Tong hop theo nhom nguoi, anh sang va doi xe.
-        theo_anh_sang = self.tong_hop(
-            bang, ["nhom_nguoi", "nhom_anh_sang"]
-        ).set_index(["nhom_nguoi", "nhom_anh_sang"])
+        theo_anh_sang = self.tong_hop(bang, ["nhom_nguoi", "nhom_anh_sang"]).set_index(
+            ["nhom_nguoi", "nhom_anh_sang"]
+        )
 
-        theo_doi_xe = self.tong_hop(
-            bang, ["nhom_doi_xe"]
-        ).set_index("nhom_doi_xe")
+        theo_doi_xe = self.tong_hop(bang, ["nhom_doi_xe"]).set_index("nhom_doi_xe")
 
         # Lay ty le KSI cua ba nhom nguoi vao ngay va dem.
         ket_qua: dict[str, object] = {}
         for vai_tro, nhom in quy_tac["nhom_so_sanh"].items():
             for thoi_diem, anh_sang in quy_tac["anh_sang_so_sanh"].items():
-                ket_qua[f"ty_le_ksi_{vai_tro}_{thoi_diem}_pct"] = (
-                    self._lay_ty_le_du_nguong(theo_anh_sang, (nhom, anh_sang))
+                ket_qua[f"ty_le_ksi_{vai_tro}_{thoi_diem}_pct"] = self._lay_ty_le_du_nguong(
+                    theo_anh_sang, (nhom, anh_sang)
                 )
 
         # Chenh lech dem tru ngay, don vi diem phan tram.
@@ -215,12 +211,8 @@ class BoPhanTich:
             dem - ngay if dem is not None and ngay is not None else None
         )
 
-        moi = self._lay_ty_le_du_nguong(
-            theo_doi_xe, quy_tac["doi_xe_so_sanh"]["moi"]
-        )
-        cu = self._lay_ty_le_du_nguong(
-            theo_doi_xe, quy_tac["doi_xe_so_sanh"]["cu"]
-        )
+        moi = self._lay_ty_le_du_nguong(theo_doi_xe, quy_tac["doi_xe_so_sanh"]["moi"])
+        cu = self._lay_ty_le_du_nguong(theo_doi_xe, quy_tac["doi_xe_so_sanh"]["cu"])
         ket_qua["ty_le_ksi_xe_duoi_5_nam_pct"] = moi
         ket_qua["ty_le_ksi_xe_15_nam_tro_len_pct"] = cu
 
@@ -233,21 +225,14 @@ class BoPhanTich:
         ket_qua["ty_so_xe_cu_so_voi_xe_moi"] = ty_so
 
         # Dem thieu nam xe trong pham vi nguoi tren xe con.
-        la_nguoi_tren_xe_con = (
-            bang["nhom_nguoi"].isin(quy_tac["nhom_nguoi_ap_dung_doi_xe"])
-            & bang["loai_xe"].isin(quy_tac["loai_xe_con"])
-        )
+        la_nguoi_tren_xe_con = bang["nhom_nguoi"].isin(quy_tac["nhom_nguoi_ap_dung_doi_xe"]) & bang[
+            "loai_xe"
+        ].isin(quy_tac["loai_xe_con"])
         ket_qua["so_nguoi_loai_vi_anh_sang_khong_ro"] = int(
-            bang["nhom_anh_sang"].eq(
-                quy_tac["nhom_anh_sang_mac_dinh"]
-            ).sum()
+            bang["nhom_anh_sang"].eq(quy_tac["nhom_anh_sang_mac_dinh"]).sum()
         )
-        ket_qua["so_nguoi_thieu_nam_xe"] = int(
-            (la_nguoi_tren_xe_con & bang["nam_xe"].isna()).sum()
-        )
-        ket_qua["so_nguoi_thieu_muc_thuong"] = int(
-            bang["la_ksi"].isna().sum()
-        )
+        ket_qua["so_nguoi_thieu_nam_xe"] = int((la_nguoi_tren_xe_con & bang["nam_xe"].isna()).sum())
+        ket_qua["so_nguoi_thieu_muc_thuong"] = int(bang["la_ksi"].isna().sum())
 
         # Chuyen ket qua khong tinh duoc thanh chuoi thong bao.
         return {

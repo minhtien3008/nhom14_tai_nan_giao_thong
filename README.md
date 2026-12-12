@@ -6,17 +6,20 @@
 
 Năm 2024 ở Chicago, tỷ lệ KSI chênh bao nhiêu điểm phần trăm giữa ban đêm và ban ngày theo nhóm người? Riêng người trên xe con, xe từ 15 năm tuổi trở lên có tỷ lệ KSI gấp bao nhiêu lần xe dưới 5 năm tuổi?
 
-KSI (*killed or seriously injured*) gồm hai mức thương tật `FATAL` và `INCAPACITATING INJURY`. Tỷ lệ KSI bằng số người thuộc hai mức này chia cho số người đã biết mức thương tật trong từng nhóm. So sánh ngày và đêm áp dụng cho người đi bộ, người đi xe đạp và người trên ô tô.
+KSI (*killed or seriously injured*) gồm hai mức thương tật `FATAL` và `INCAPACITATING INJURY`. Tỷ lệ KSI bằng số người thuộc hai mức này chia cho số người đã biết mức thương tật trong từng nhóm. Nhóm chỉ so sánh các ô có ít nhất 300 người biết mức thương tật.
+
+- **Ngày và đêm** được xác định theo ánh sáng tại hiện trường. So sánh này gồm người đi bộ, người đi xe đạp và người trên ô tô (`DRIVER` và `PASSENGER`). Nhóm chạng vạng và nhóm chưa rõ ánh sáng được thống kê riêng.
+- **Tuổi xe** bằng 2024 trừ năm sản xuất. So sánh này dùng mọi điều kiện ánh sáng và chỉ xét người lái hoặc hành khách trên bốn loại xe con theo quy ước của nhóm gồm `PASSENGER`, `SPORT UTILITY VEHICLE (SUV)`, `VAN/MINI-VAN` và `PICKUP`.
 
 ## Nguon du lieu
 
-Ba bảng lấy từ Chicago Data Portal qua Socrata, lọc theo `crash_date` từ ngày 01/01/2024 đến trước ngày 01/01/2025. Số dòng và số cột dưới đây thuộc bộ CSV thô của nhóm.
+Ba bảng lấy từ Chicago Data Portal qua Socrata, lọc theo `crash_date` từ ngày 01/01/2024 đến trước ngày 01/01/2025. Nhóm lưu các cột trong mục `cot_tai` của [cấu hình](cau_hinh.yaml) thành **13 tệp CSV** (122.982.865 byte).
 
 | Bảng | Số dòng | Số cột | Khóa và dữ liệu dùng | Nguồn |
 | --- | ---: | ---: | --- | --- |
-| Vụ va chạm | 112.056 | 49 | `crash_record_id`, thời điểm, giờ và điều kiện ánh sáng | [Traffic Crashes - Crashes](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if/about_data) |
-| Phương tiện | 228.316 | 71 | `vehicle_id`, loại và năm sản xuất xe | [Traffic Crashes - Vehicles](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Vehicles/68nd-jvt3/about_data) |
-| Người | 246.702 | 29 | `person_id`, `crash_record_id`, `vehicle_id`, nhóm người và mức thương tật | [Traffic Crashes - People](https://data.cityofchicago.org/Transportation/Traffic-Crashes-People/u6pd-qa9d/about_data) |
+| Vụ va chạm | 112.056 | 9 | `crash_record_id`, thời điểm, giờ và điều kiện ánh sáng | [Traffic Crashes - Crashes](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Crashes/85ca-t3if/about_data) |
+| Phương tiện | 228.316 | 8 | `vehicle_id`, loại và năm sản xuất xe | [Traffic Crashes - Vehicles](https://data.cityofchicago.org/Transportation/Traffic-Crashes-Vehicles/68nd-jvt3/about_data) |
+| Người | 246.702 | 9 | `person_id`, `crash_record_id`, `vehicle_id`, nhóm người và mức thương tật | [Traffic Crashes - People](https://data.cityofchicago.org/Transportation/Traffic-Crashes-People/u6pd-qa9d/about_data) |
 
 Chương trình ghép bảng người với bảng vụ theo `crash_record_id` và với bảng phương tiện theo `vehicle_id`. Xem ý nghĩa các cột sử dụng trong [từ điển dữ liệu](tai_lieu/tu_dien_du_lieu.md).
 
@@ -26,50 +29,62 @@ Thành phố Chicago cung cấp dữ liệu theo hiện trạng. Dữ liệu có
 
 ## Cach chay
 
-### Cài đặt
+### Cài đặt và chạy toàn bộ
 
-Cài Python 3.14 rồi mở PowerShell ở thư mục gốc của kho. Tạo môi trường ảo và cài các phiên bản thư viện đã ghim.
+Mở PowerShell tại thư mục gốc của dự án. Nếu chưa có môi trường, cài Python 3.14.6 rồi chạy hai lệnh sau.
 
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### Tải dữ liệu
-
-Tải ba CSV của nhóm để tái lập các số liệu trong README. Tạo các thư mục tương ứng và lưu mỗi CSV thành `trang_001.csv` theo bảng dưới. Mỗi thư mục chứa một bản CSV của bộ dữ liệu này.
-
-| Tệp cần tải | Nơi lưu trong kho | Kích thước (byte) |
-| --- | --- | ---: |
-| [CSV vụ va chạm](https://drive.google.com/file/d/1QJj6iBIkqomFIxx9AvZAfKutGwDPQ9gW/view) | `data/raw/chicago/va_cham/trang_001.csv` | 62.084.644 |
-| [CSV phương tiện](https://drive.google.com/file/d/1PBsbw-dh8aixSFffAYCtb5Cx4HomCOiN/view) | `data/raw/chicago/phuong_tien/trang_001.csv` | 73.314.604 |
-| [CSV người](https://drive.google.com/file/d/18OlJqLBOLgCT_DjL3FeeOXTa6ib2N94d/view) | `data/raw/chicago/nguoi/trang_001.csv` | 75.953.327 |
-
-Kiểm tra mã SHA-256 của ba tệp theo thứ tự vụ, phương tiện, người.
-
-```powershell
-Get-FileHash -Algorithm SHA256 data/raw/chicago/va_cham/trang_001.csv
-Get-FileHash -Algorithm SHA256 data/raw/chicago/phuong_tien/trang_001.csv
-Get-FileHash -Algorithm SHA256 data/raw/chicago/nguoi/trang_001.csv
-```
-
-```text
-be27a5d454e7131d3c07f43a02e923f0e4f7468a90943342ebc7cc08145f095a
-a36ec3f98e2cc18556afff390e240850a9ede4720017b17c376b27245295da19
-588fae6e6b3e312f6c1f1b9f1691b0be7e510d386bd9326d90cf1f62ae8e9d2c
-```
-
-Nếu bảng chưa có CSV, giai đoạn `nap` dùng mạng để tải theo mục `drive` trong cấu hình, hoặc dùng API Socrata khi bảng đó chưa có mã tệp Drive. Dùng ba CSV đã kiểm tra mã băm ở trên để tái lập đúng bản dữ liệu đã phân tích.
-
-### Chạy chương trình
-
-Chạy toàn bộ chương trình bằng một lệnh. Khi đã đặt đủ ba CSV như trên, lệnh chạy được ngoại tuyến.
+Khi đã cài thư viện và có đủ 13 CSV trong `data/raw/chicago/`, chạy **ngoại tuyến** bằng lệnh sau.
 
 ```powershell
 .\.venv\Scripts\python.exe chay.py --giai-doan tat-ca
 ```
 
-Để chạy từng bước, thực hiện theo thứ tự:
+Nếu chưa có dữ liệu, kết nối mạng và chạy cùng lệnh. Bước `nap` tự tải các bảng từ Google Drive, kiểm tra SHA-256 và lưu bộ dữ liệu để dùng lại. Với bảng chưa cấu hình mã tệp Drive, chương trình sẽ dùng API Socrata. Dữ liệu trên API có thể thay đổi theo thời gian.
+
+<details>
+<summary>Tải thủ công và kiểm tra 13 tệp CSV</summary>
+
+Tạo ba thư mục bên dưới, mở từng liên kết và lưu tệp theo đúng đường dẫn tương đối tính từ `data/raw/chicago/`. Cần đủ 3 trang vụ va chạm, 5 trang phương tiện và 5 trang người. Chỉ đặt các CSV của bộ này trong từng thư mục.
+
+```powershell
+New-Item -ItemType Directory -Force -Path data/raw/chicago/va_cham, data/raw/chicago/phuong_tien, data/raw/chicago/nguoi
+```
+
+| Tệp trên Drive và đường dẫn lưu | Byte | SHA-256 |
+| --- | ---: | --- |
+| [va_cham/trang_001.csv](https://drive.google.com/file/d/1uZBopf9Bk01FQ2bUUW-qzL6LXRVQjl6h/view) | 12039176 | `70b17d48fdc9dc53823d2e22f75729058bd33c534e4c94d0de90da44f42c55c8` |
+| [va_cham/trang_002.csv](https://drive.google.com/file/d/1_QRxsEAfyWtOzpLwlOgiZquVWvDSbCWV/view) | 12075888 | `534545faf46a219a335c101cd47687dcf37b90339785eaa9fc857d55880b1f8b` |
+| [va_cham/trang_003.csv](https://drive.google.com/file/d/1bXrWsocsMpJKzQi5FJBl-MOHzxE-VAhn/view) | 2899517 | `acece535a604b9401a6a5a8cbb1af33a605f04823502e402235597d9303bb841` |
+| [phuong_tien/trang_001.csv](https://drive.google.com/file/d/1HsZarldJ6mLXVzAjlCpr2bfygWAWSnmB/view) | 9742321 | `96dee70dbfc9b90bf6e36d227845b6f7926455176ee1fbb8634bbd79304dab68` |
+| [phuong_tien/trang_002.csv](https://drive.google.com/file/d/17nUWukamrHtIE1UvsVloy1GwPeRqiQxc/view) | 9741529 | `a6c76698750928b50646f6dd441e568c171a6370642cc531dc069e126e1e4401` |
+| [phuong_tien/trang_003.csv](https://drive.google.com/file/d/1aO-XRkWJjjqTsNzT8kxjkm6FFT9lpr9_/view) | 9730936 | `66aeb63f9e51acf4e6840af3e19a9fc6cfd6f7ea42bb62e875d9e7d8c8f984b1` |
+| [phuong_tien/trang_004.csv](https://drive.google.com/file/d/1WtvmI6P6StAtToGtAEbKsrnKCEEVUIN-/view) | 9745926 | `6554f16cd5b64843920e643852ef16e19ba72d18603c4d0cc3f11a4891e4f199` |
+| [phuong_tien/trang_005.csv](https://drive.google.com/file/d/1g71OHkt0GdgPoUZ_PFfqZrcK1H1AnkEH/view) | 5520947 | `673559db8d85b98c8e97165b8a23d45b80425530b98167c4b84df61b6599abbe` |
+| [nguoi/trang_001.csv](https://drive.google.com/file/d/1bY-qbyy9He9GbfNFddINkvQukUX-F5Tk/view) | 10434738 | `0811b7ecaf93dfd41f98b7f084ec501e5be2be37abf5dbc18fe28c962d3eba18` |
+| [nguoi/trang_002.csv](https://drive.google.com/file/d/16kTLt-tHH-RuLCRLchxM1ZbmXj8BirRK/view) | 10430873 | `b878c253a1a439cd67953a12e5643fd1da27517d11289fb07e3202d9c494db74` |
+| [nguoi/trang_003.csv](https://drive.google.com/file/d/1SGx1WMSbFm_ZINszMo5q9mZyEP0NnygY/view) | 10431259 | `21ecd8d4aebc50d392d19d2ee682b966e89b616cdf928fd58173043c2e71b970` |
+| [nguoi/trang_004.csv](https://drive.google.com/file/d/18SzMtFgRZvXtJnrIB8aBn2aR-hQHjc6n/view) | 10434569 | `3ed58991a91a5f750c391e7ee8a2e2a6fe4ebb03f136592b95f2afce6adde597` |
+| [nguoi/trang_005.csv](https://drive.google.com/file/d/1TZbYTX1BbYNkZcJ0jbPNqVtRgcafTqFW/view) | 9755186 | `1863bee32dddd479bc8cef2f99d4a05f499be75a2c6a4214683b54d1432591b7` |
+
+Nếu tự đặt CSV mà không có danh mục `_hoan_tat.json`, chương trình đọc ngay các trang có sẵn. Hãy đối chiếu đủ 13 đường dẫn, kích thước và mã băm trước khi chạy.
+
+```powershell
+Get-ChildItem data/raw/chicago/*/trang_*.csv -File |
+    Sort-Object FullName |
+    ForEach-Object {
+        $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        "{0}/{1} {2} {3}" -f $_.Directory.Name, $_.Name, $_.Length, $hash
+    }
+```
+
+</details>
+
+### Chạy từng giai đoạn
 
 ```powershell
 .\.venv\Scripts\python.exe chay.py --giai-doan nap
@@ -96,15 +111,24 @@ Chạy toàn bộ chương trình bằng một lệnh. Khi đã đặt đủ ba 
 | `phan_tich` | Mức thương tật được tính là KSI, cách chia nhóm, mốc tuổi xe và mẫu số tối thiểu (mặc định 300 người). |
 | `bieu_do`, `seed` | Danh sách hình, độ phân giải PNG và giá trị seed cố định lưu trong tệp tổng hợp. |
 
-### Kiểm thử
-
-Chạy `pytest -q` trong môi trường ảo. Có thể gọi trực tiếp từ PowerShell mà không cần kích hoạt môi trường.
-
-```powershell
-.\.venv\Scripts\pytest.exe -q
-```
+### Kiểm thử và khảo sát
 
 Bộ kiểm thử dùng dữ liệu mẫu và chạy được ngoại tuyến.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+`ruff` dùng để kiểm tra và định dạng mã nguồn, còn `ipykernel` dùng để chạy notebook. Cả hai là công cụ phát triển, không bắt buộc khi chạy `python chay.py --giai-doan tat-ca`.
+
+Hai lệnh Ruff sau là tùy chọn. Chúng kiểm tra mã và định dạng với giới hạn 100 ký tự mỗi dòng, giữ nguyên nội dung tệp.
+
+```powershell
+.\.venv\Scripts\ruff.exe check --line-length 100 notebooks src tests chay.py
+.\.venv\Scripts\ruff.exe format --check --line-length 100 notebooks src tests chay.py
+```
+
+Khi đã có đủ CSV, mở [notebook khảo sát](notebooks/1.0-khao-sat-ban-dau.ipynb) trong trình soạn thảo hỗ trợ Jupyter, chọn Python của `.venv` làm kernel rồi chạy các ô theo thứ tự. Notebook lưu bảng khảo sát vào `data/interim/khao_sat_chicago/`.
 
 ## Cau truc thu muc
 
@@ -116,10 +140,11 @@ Bộ kiểm thử dùng dữ liệu mẫu và chạy được ngoại tuyến.
 | `tests/` | Kiểm thử bằng pytest và các CSV nhỏ trong `tests/du_lieu_mau/`. |
 | `notebooks/` | Notebook khảo sát ban đầu trên dữ liệu thô. |
 | `tai_lieu/` | Từ điển dữ liệu và nơi đặt báo cáo, slide khi đóng gói. |
-| `data/raw/`, `data/external/` | Dữ liệu thô và dữ liệu bổ sung đặt cục bộ. |
+| `data/raw/chicago/` | Dữ liệu thô trong ba thư mục `va_cham/`, `phuong_tien/` và `nguoi/`. |
+| `data/external/` | Thư mục dành cho dữ liệu bổ sung, để trống vì dự án dùng ba bảng trên. Có thể vắng trong bản sao Git. |
 | `data/interim/`, `data/processed/` | Ba bảng thô dạng pickle và bảng người đã ghép. |
 | `ket_qua/` | Bảng đối soát, bảng phân tích, hình, JSON tổng hợp và nhật ký. |
-| `requirements.txt`, `pyproject.toml` | Phiên bản thư viện đã ghim và cấu hình Ruff. |
+| `requirements.txt` | Phiên bản thư viện và công cụ đã ghim. |
 | `PHAN_CONG.md` | Phân công mô-đun và lớp của từng thành viên. |
 
 ### Phân công
@@ -177,7 +202,9 @@ Trên bộ dữ liệu của nhóm, chương trình ghi nhận 369.331 ô thiế
 
 ## Ket qua chinh
 
-Số liệu lấy từ `ket_qua/tom_tat.json` và hai bảng KSI do chương trình sinh ra trên bộ CSV của nhóm. Bảng dưới làm tròn đến hai chữ số thập phân. Chênh lệch được tính từ tỷ lệ gốc.
+**Tỷ lệ KSI ban đêm cao hơn ban ngày ở cả ba nhóm.** Người đi xe đạp có mức chênh lớn nhất (+3,87 điểm phần trăm). Người đi bộ có tỷ lệ KSI cao nhất ở cả hai thời điểm.
+
+Đối chiếu với `ket_qua/tom_tat.json` và hai tệp `b1_ksi_theo_nhom_anh_sang.csv`, `b2_ksi_theo_doi_xe.csv` trong `ket_qua/bang/`. Số trong ngoặc là số ca KSI trên số người đã biết mức thương tật. Chênh lệch dùng tỷ lệ trước khi làm tròn.
 
 | Nhóm người | Ban ngày | Ban đêm | Đêm trừ ngày (điểm phần trăm) |
 | --- | ---: | ---: | ---: |
@@ -187,7 +214,7 @@ Số liệu lấy từ `ket_qua/tom_tat.json` và hai bảng KSI do chương tr�
 
 Ở người trên xe con, tỷ lệ KSI là **0,558%** với xe dưới 5 năm tuổi (256/45.909) và **0,812%** với xe từ 15 năm tuổi trở lên (319/39.280). Tỷ lệ của nhóm xe cũ gấp **1,46 lần** nhóm xe mới.
 
-Bảng ghép giữ đủ **246.702 người**. Có **39 người** thiếu mức thương tật, **12.555 người** có ánh sáng chưa rõ và **16.600 người trên xe con** thiếu năm sản xuất xe. So sánh chính chỉ dùng nhóm ngày và đêm có ít nhất 300 người biết mức thương tật. Kết quả mô tả các vụ được ghi nhận và có thể chịu ảnh hưởng của các yếu tố như tốc độ, loại đường và cách ghi nhận vụ va chạm.
+Bảng ghép giữ đủ **246.702 người**. Có **39 người** thiếu mức thương tật, **12.555 người** có ánh sáng chưa rõ và **16.600 người trên xe con** thiếu năm sản xuất xe. Kết quả mô tả các vụ được ghi nhận và có thể chịu ảnh hưởng của các yếu tố như tốc độ, loại đường và cách ghi nhận vụ va chạm.
 
 ### Tệp đầu ra
 
@@ -200,4 +227,4 @@ Bảng ghép giữ đủ **246.702 người**. Có **39 người** thiếu mức
 
 ## Moi truong
 
-Đã chạy trên **Windows 11 (26H2)** với **Python 3.14.4**. Các thư viện chính gồm pandas, Matplotlib, PyYAML, Requests và pytest. Phiên bản chính xác của từng gói được ghi trong [requirements.txt](requirements.txt).
+Đã chạy trên **Windows 11 Home 26H2** với **Python 3.14.6**. Các thư viện chính gồm pandas, Matplotlib, PyYAML, Requests và pytest. Phiên bản chính xác của từng gói được ghi trong [requirements.txt](requirements.txt).

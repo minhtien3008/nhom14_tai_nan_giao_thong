@@ -123,7 +123,11 @@ def test_tai_du_lieu_dung_khi_trang_cuoi_thieu(
 ) -> None:
     """Gui $select theo cot_tai khi goi API, dung o trang cuoi va dung lai bo dem."""
     trang_gia = {
-        0: "crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\nR2,2024-01-02,DARKNESS\n",
+        0: (
+            "crash_record_id,crash_date,lighting_condition\n"
+            "R1,2024-01-01,DAYLIGHT\n"
+            "R2,2024-01-02,DARKNESS\n"
+        ),
         2: "crash_record_id,crash_date,lighting_condition\nR3,2024-01-03,DAYLIGHT\n",
     }
     so_lan_goi = 0
@@ -191,7 +195,11 @@ def test_tai_du_lieu_tai_tiep_khi_trang_hai_mat_mang(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Trang 2 mat mang thi khong coi bo dem da du; lan sau tu tai tiep trang 2."""
-    trang_1 = "crash_record_id,crash_date,lighting_condition\nR1,2024-01-01,DAYLIGHT\nR2,2024-01-02,DARKNESS\n"
+    trang_1 = (
+        "crash_record_id,crash_date,lighting_condition\n"
+        "R1,2024-01-01,DAYLIGHT\n"
+        "R2,2024-01-02,DARKNESS\n"
+    )
     trang_2 = "crash_record_id,crash_date,lighting_condition\nR3,2024-01-03,DAYLIGHT\n"
     da_co_mang_lai = False
     offsets_da_goi: list[int] = []

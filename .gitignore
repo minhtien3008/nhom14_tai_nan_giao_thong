@@ -4,12 +4,7 @@ data/
 __pycache__/
 ket_qua/
 
-# Tep he thong do Windows / Google Drive tu tao
-desktop.ini
-Thumbs.db
-
-# Tep tam
-*.pyc
-.ipynb_checkpoints/
+# Cache cua cong cu
 .pytest_cache/
-~$*
+.ruff_cache/
+.ipynb_checkpoints/

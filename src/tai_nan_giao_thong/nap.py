@@ -110,7 +110,17 @@ class BoTaiDuLieu:
 
     @property
     def da_co_du_lieu(self) -> bool:
-        """Kiem tra ca ba bang da tai du, dung cau hinh va khop ma bam SHA-256."""
+        """Kiem tra bo dem cua ca ba bang ma khong goi mang.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            True neu ca ba bang co bo dem hop le va khop ma bam SHA-256, nguoc lai False.
+
+        Ngoai le:
+            Khong phat sinh loi khi bo dem thieu hoac sai ma bam.
+        """
         return all(self.kiem_tra_bo_dem(bang) is not None for bang in BA_BANG)
 
     def kiem_tra_bo_dem(self, ten_bang: str, nguon: str | None = None) -> list[Path] | None:
@@ -587,10 +597,6 @@ class BoTaiDuLieu:
             thu_muc_bang,
         )
         return cac_tep
-
-    def tai_tat_ca(self, nguon: str | None = None) -> dict[str, list[Path]]:
-        """Tai ca ba bang tai nan giao thong va tra ve duong dan theo ten bang."""
-        return {bang: self.tai_bang(bang, nguon=nguon) for bang in BA_BANG}
 
 
 def _chon_lop_nguon(thu_muc: Path) -> type[NguonDuLieu]:

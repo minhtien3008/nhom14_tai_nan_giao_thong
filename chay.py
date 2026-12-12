@@ -388,7 +388,30 @@ def _bao_loi_mac_dinh(thong_bao: str, ma_thoat: int) -> int:
 
 
 class _TrinhDocDoiSo(argparse.ArgumentParser):
+    """Doc doi so dong lenh va bao loi tren mot dong.
+
+    Tham so:
+        Nhan cac tham so khoi tao cua argparse.ArgumentParser.
+
+    Tra ve:
+        Trinh doc doi so dung cho chuong trinh phan tich.
+
+    Ngoai le:
+        SystemExit: khi gap doi so khong hop le trong luc phan tich dong lenh.
+    """
+
     def error(self, message: str) -> None:
+        """Ghi nhat ky, in thong bao loi doi so va dung chuong trinh.
+
+        Tham so:
+            message: thong bao loi tu argparse.
+
+        Tra ve:
+            Khong tra ve vi chuong trinh dung ngay sau khi bao loi.
+
+        Ngoai le:
+            SystemExit: ket thuc voi ma thoat 2.
+        """
         raise SystemExit(_bao_loi_mac_dinh(message, 2))
 
 

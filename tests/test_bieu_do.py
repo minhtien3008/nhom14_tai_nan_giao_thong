@@ -20,7 +20,6 @@ from tai_nan_giao_thong.cau_hinh import CauHinh
 from tai_nan_giao_thong.lop_co_so import BangRongError, LoiDoAn, ThieuCotError
 from tai_nan_giao_thong.phan_tich import BoPhanTich
 
-
 # Kiem thu chi xuat PNG, dung Agg de chay duoc khi may khong co Tk.
 plt.switch_backend("Agg")
 

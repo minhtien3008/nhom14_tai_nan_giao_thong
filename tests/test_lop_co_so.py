@@ -18,6 +18,18 @@ class _NguonThu(NguonDuLieu):
         super().__init__(thu_muc, cau_hinh=cau_hinh)
 
     def doc(self) -> pd.DataFrame:
+        """Doc cac trang CSV mau bang bo doc chung cua NguonDuLieu.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame noi cac trang CSV theo cac cot trong cau hinh thu.
+
+        Ngoai le:
+            LoiNguonDuLieu: khi thu muc khong ton tai hoac khong co tep CSV.
+            ThieuCotError: khi mot trang thieu cot bat buoc.
+        """
         return self._doc_cac_trang_csv()
 
 

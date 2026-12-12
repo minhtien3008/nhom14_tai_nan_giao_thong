@@ -78,8 +78,11 @@ class CauHinh:
         Tham so:
             duong_dan: duong dan toi tep cau_hinh.yaml.
 
+        Tra ve:
+            Doi tuong CauHinh da kiem tra noi dung tep.
+
         Ngoai le:
-            LoiCauHinh: khi tep khong ton tai, khong doc duoc hoac sai cu phap YAML.
+            LoiCauHinh: khi tep khong doc duoc, sai cu phap YAML hoac cau hinh khong hop le.
         """
         tep = Path(duong_dan)
         if not tep.exists() or not tep.is_file():
@@ -101,7 +104,17 @@ class CauHinh:
 
     @classmethod
     def mac_dinh(cls) -> "CauHinh":
-        """Doc tep cau_hinh.yaml mac dinh o thu muc goc cua du an."""
+        """Doc tep cau_hinh.yaml mac dinh o thu muc goc cua du an.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinh da kiem tra noi dung tep mac dinh.
+
+        Ngoai le:
+            LoiCauHinh: khi khong doc duoc tep hoac cau hinh khong hop le.
+        """
         return cls.tu_tep(DUONG_DAN_MAC_DINH)
 
     @staticmethod
@@ -637,5 +650,16 @@ class CauHinh:
         return khoa in self._du_lieu
 
     def lay(self, khoa: str, mac_dinh: Any = None) -> Any:
-        """Lay gia tri cua khoa neu co, nguoc lai tra ve gia tri mac dinh."""
+        """Tra cuu mot khoa trong cau hinh.
+
+        Tham so:
+            khoa: ten khoa can tim.
+            mac_dinh: gia tri dung khi khong tim thay khoa, mac dinh la None.
+
+        Tra ve:
+            Gia tri cua khoa neu co, nguoc lai tra ve mac_dinh.
+
+        Ngoai le:
+            Khong phat sinh loi khi thieu khoa.
+        """
         return self._du_lieu.get(khoa, mac_dinh)

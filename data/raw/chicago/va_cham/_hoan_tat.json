@@ -1,0 +1,24 @@
+{
+  "bang": "va_cham",
+  "nguon": "drive",
+  "cac_tep": [
+    "trang_001.csv",
+    "trang_002.csv",
+    "trang_003.csv"
+  ],
+  "sha256_tep": {
+    "trang_001.csv": "70b17d48fdc9dc53823d2e22f75729058bd33c534e4c94d0de90da44f42c55c8",
+    "trang_002.csv": "534545faf46a219a335c101cd47687dcf37b90339785eaa9fc857d55880b1f8b",
+    "trang_003.csv": "acece535a604b9401a6a5a8cbb1af33a605f04823502e402235597d9303bb841"
+  },
+  "ma_tep": [
+    "1uZBopf9Bk01FQ2bUUW-qzL6LXRVQjl6h",
+    "1_QRxsEAfyWtOzpLwlOgiZquVWvDSbCWV",
+    "1bXrWsocsMpJKzQi5FJBl-MOHzxE-VAhn"
+  ],
+  "sha256_drive": [
+    "70b17d48fdc9dc53823d2e22f75729058bd33c534e4c94d0de90da44f42c55c8",
+    "534545faf46a219a335c101cd47687dcf37b90339785eaa9fc857d55880b1f8b",
+    "acece535a604b9401a6a5a8cbb1af33a605f04823502e402235597d9303bb841"
+  ]
+}

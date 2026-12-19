@@ -1,0 +1,32 @@
+{
+  "bang": "nguoi",
+  "nguon": "drive",
+  "cac_tep": [
+    "trang_001.csv",
+    "trang_002.csv",
+    "trang_003.csv",
+    "trang_004.csv",
+    "trang_005.csv"
+  ],
+  "sha256_tep": {
+    "trang_001.csv": "0811b7ecaf93dfd41f98b7f084ec501e5be2be37abf5dbc18fe28c962d3eba18",
+    "trang_002.csv": "b878c253a1a439cd67953a12e5643fd1da27517d11289fb07e3202d9c494db74",
+    "trang_003.csv": "21ecd8d4aebc50d392d19d2ee682b966e89b616cdf928fd58173043c2e71b970",
+    "trang_004.csv": "3ed58991a91a5f750c391e7ee8a2e2a6fe4ebb03f136592b95f2afce6adde597",
+    "trang_005.csv": "1863bee32dddd479bc8cef2f99d4a05f499be75a2c6a4214683b54d1432591b7"
+  },
+  "ma_tep": [
+    "1bY-qbyy9He9GbfNFddINkvQukUX-F5Tk",
+    "16kTLt-tHH-RuLCRLchxM1ZbmXj8BirRK",
+    "1SGx1WMSbFm_ZINszMo5q9mZyEP0NnygY",
+    "18SzMtFgRZvXtJnrIB8aBn2aR-hQHjc6n",
+    "1TZbYTX1BbYNkZcJ0jbPNqVtRgcafTqFW"
+  ],
+  "sha256_drive": [
+    "0811b7ecaf93dfd41f98b7f084ec501e5be2be37abf5dbc18fe28c962d3eba18",
+    "b878c253a1a439cd67953a12e5643fd1da27517d11289fb07e3202d9c494db74",
+    "21ecd8d4aebc50d392d19d2ee682b966e89b616cdf928fd58173043c2e71b970",
+    "3ed58991a91a5f750c391e7ee8a2e2a6fe4ebb03f136592b95f2afce6adde597",
+    "1863bee32dddd479bc8cef2f99d4a05f499be75a2c6a4214683b54d1432591b7"
+  ]
+}

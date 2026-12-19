@@ -139,7 +139,7 @@ Khi đã có đủ CSV, mở [notebook khảo sát](notebooks/1.0-khao-sat-ban-d
 | `src/tai_nan_giao_thong/` | Các lớp và sáu hàm công khai của gói. |
 | `tests/` | Kiểm thử bằng pytest và các CSV nhỏ trong `tests/du_lieu_mau/`. |
 | `notebooks/` | Notebook khảo sát ban đầu trên dữ liệu thô. |
-| `tai_lieu/` | Từ điển dữ liệu và nơi đặt báo cáo, slide khi đóng gói. |
+| `tai_lieu/` | Từ điển dữ liệu, báo cáo `BAO_CAO.pdf` và slide `SLIDE.pdf`. |
 | `data/raw/chicago/` | Dữ liệu thô trong ba thư mục `va_cham/`, `phuong_tien/` và `nguoi/`. |
 | `data/external/` | Thư mục dành cho dữ liệu bổ sung, để trống vì dự án dùng ba bảng trên. Có thể vắng trong bản sao Git. |
 | `data/interim/`, `data/processed/` | Ba bảng thô dạng pickle và bảng người đã ghép. |

@@ -1,0 +1,32 @@
+{
+  "bang": "phuong_tien",
+  "nguon": "drive",
+  "cac_tep": [
+    "trang_001.csv",
+    "trang_002.csv",
+    "trang_003.csv",
+    "trang_004.csv",
+    "trang_005.csv"
+  ],
+  "sha256_tep": {
+    "trang_001.csv": "96dee70dbfc9b90bf6e36d227845b6f7926455176ee1fbb8634bbd79304dab68",
+    "trang_002.csv": "a6c76698750928b50646f6dd441e568c171a6370642cc531dc069e126e1e4401",
+    "trang_003.csv": "66aeb63f9e51acf4e6840af3e19a9fc6cfd6f7ea42bb62e875d9e7d8c8f984b1",
+    "trang_004.csv": "6554f16cd5b64843920e643852ef16e19ba72d18603c4d0cc3f11a4891e4f199",
+    "trang_005.csv": "673559db8d85b98c8e97165b8a23d45b80425530b98167c4b84df61b6599abbe"
+  },
+  "ma_tep": [
+    "1HsZarldJ6mLXVzAjlCpr2bfygWAWSnmB",
+    "17nUWukamrHtIE1UvsVloy1GwPeRqiQxc",
+    "1aO-XRkWJjjqTsNzT8kxjkm6FFT9lpr9_",
+    "1WtvmI6P6StAtToGtAEbKsrnKCEEVUIN-",
+    "1g71OHkt0GdgPoUZ_PFfqZrcK1H1AnkEH"
+  ],
+  "sha256_drive": [
+    "96dee70dbfc9b90bf6e36d227845b6f7926455176ee1fbb8634bbd79304dab68",
+    "a6c76698750928b50646f6dd441e568c171a6370642cc531dc069e126e1e4401",
+    "66aeb63f9e51acf4e6840af3e19a9fc6cfd6f7ea42bb62e875d9e7d8c8f984b1",
+    "6554f16cd5b64843920e643852ef16e19ba72d18603c4d0cc3f11a4891e4f199",
+    "673559db8d85b98c8e97165b8a23d45b80425530b98167c4b84df61b6599abbe"
+  ]
+}

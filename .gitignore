@@ -1,5 +1,6 @@
 # Bat buoc theo muc 4.1 cua de
-data/
+data/*
+!data/raw/
 .venv/
 __pycache__/
 ket_qua/
